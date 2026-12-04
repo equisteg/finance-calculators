@@ -47,7 +47,7 @@ All pages are static HTML (`out/<route>/index.html`). Planner and tool pages ren
 | `/sip-calculator/`, `/emi-calculator/`, `/compound-interest/` | page + `CalculatorShell` (own currency chips) | No | sliders by label |
 | `/tools/` | `(product)/tools/page.tsx` | No | `tools-disclaimer`, card test ids |
 | `/tools/<slug>/` (36) | `tools/GenericTool.tsx` driven by `lib/toolCatalog.ts` | No | `in-<field key>`, `tool-result`, `tool-primary`, `tool-note`, `tool-source`, `tool-kpis` |
-| `/pricing/` | page + `PriceCards.tsx` | `finealth.pro.v1`, `finealth.pending.v1` | `currency-toggle`, `pay-ack`, `pay-ack-box`, `price-yearly`, `price-lifetime`, buy buttons, `checkout-success`, `checkout-recover`, `checkout-error`, `licence-key-display`, `copy-key`, `price-compare` |
+| `/pricing/` | page + `PriceCards.tsx` | `finealth.pro.v1`, `finealth.pending.v1` | `currency-toggle`, `pay-ack`, `pay-ack-box`, `plan-report` (rotating `plan-glow` border), `price-report`, `buy-report` ("Unlock my report · ₹19"), `how-report-works` (3 steps), `checkout-success`, `checkout-recover`, `checkout-error`, `licence-key-display`, `copy-key`, `price-compare` |
 | `/pro/` | page + `ActivatePro.tsx` | `finealth.pro.v1` | `licence-key`, `activate-pro`, `activate-error`, `pending-confirm`, `pro-active`, `pro-renews`, `remove-pro` |
 | `/about/`, `/privacy/`, `/terms/`, `/refund/`, `/contact/` | `site/LegalPage.tsx` pages | No | |
 | `/robots.txt` | `app/robots.ts` | | disallows `/pro/` and `/my-plan/`; everything when `NEXT_PUBLIC_NOINDEX=1` |
@@ -83,7 +83,7 @@ Every tool page shows the result, then "How it is worked out" (the source), "Rat
 `app/page.tsx` is a server component: it exports `metadata` (canonical `/`; title and description from the root layout) and renders the sections below inside `FitArea`. It holds no state and no calculator.
 | Section | Export | Test ids and content |
 |---|---|---|
-| Hero | `HomeHero` | `home-hero`; `hero-start` → `/health-check/`; `hero-tools` → `/tools/`; `hero-trust` (No login, no bank link · 36+ free calculators · Tax for 7 countries, VAT for N (N = entries in `WORLD_VAT_RATES`, 66 today) · Pro from ₹17 a month, or "Pro US$7.99 a year" outside INR); `hero-card` with `ScoreRing`, `hero-grade`, three stats and `hero-top-action`, all from `financialHealth(exampleHealth(currency))` |
+| Hero | `HomeHero` | `home-hero`; `hero-start` → `/health-check/`; `hero-tools` → `/tools/`; `hero-trust` (No login, no bank link · 36+ free calculators · Tax for 7 countries, VAT for N (N = entries in `WORLD_VAT_RATES`, 66 today) · Pro report ₹19, no subscription, or "Pro report US$0.99, no subscription" outside INR); `hero-card` with `ScoreRing`, `hero-grade`, three stats and `hero-top-action`, all from `financialHealth(exampleHealth(currency))` |
 | Proof strip | `ProofStrip` | `proof-strip`: 6 planners, `${TOOLS.length}+` calculators, 0 numbers sent, 2 min |
 | Planners | `PlannerCards` | `planner-bento`: Health Check (large cell, six rule chips), Debt Payoff (Free · 3 debts), Goal Planner (Free · 1 goal), Loan Prepayment, Retirement (Free + Pro), My Plan (Free + Pro). Limits come from `FREE_LIMITS` |
 | How it works | `HowItWorks` | `how-it-works`: type ten numbers, get your score, follow the plan |
@@ -228,6 +228,10 @@ Rates last checked **9 Nov 2026** (`RATES_LAST_CHECKED`, shown on every tax tool
 | Prepayment, calculators | Yes | Yes |
 | Ads | Yes (when slots are set) | None; script never loaded |
 
+**Print / save PDF (REQ-030):** the print stylesheet in `globals.css` sets `@page { margin: 0 }` and moves the page margin to `body` (14 mm, `box-decoration-break: clone`), so the browser has no margin box in which to print its header and footer (site address, page title, date). Printed links show no `::after` URL, and the skip link, header, ads and buttons are hidden. The report keeps the disclaimer.
+
+**Motion (REQ-031, `globals.css` "Premium motion" v11; mobile `src/components/motion.tsx`):** transform, colour and shadow only, never `opacity: 0`, so nothing is hidden if an animation never runs. Web: `.page-in` sections and `.stagger` lists rise in, `.value-pop` on changed KPI / stat / score values (keyed by value), `.ring-arc` draws the score ring, `.bar-fill` glides, `.plan-glow` turns a conic light round the featured plan (`@property --spin`), `.btn-primary` light sweep, `.notice` slide-in, smooth `details.faq` opening, hero glow drift, header elevation on scroll. Mobile: card entrance and elevation, press scale on buttons, pulse on changed stats and the score, gliding bars. `prefers-reduced-motion` (web) and the system Reduce Motion setting (Android, `AccessibilityInfo`) turn every animation off; print turns them off too.
+
 `limitFor(key, isPro)` returns `FREE_LIMITS[key]` or `Infinity`. Saved rows above the free limit stay in storage, show faded or locked ("Saved, but not planned on the free plan. It comes back with Pro."), are left out of the maths and come back with Pro.
 
 # 6. Storage
@@ -256,22 +260,22 @@ The keys, shapes, validators and backup format are in `finance-core/schema.ts`, 
 | Claim | Meaning |
 |---|---|
 | `v` | 1 |
-| `plan` | `pro_monthly`, `pro_yearly` or `pro_lifetime` |
+| `plan` | `pro_report` (pay per report, on sale); `pro_monthly`, `pro_yearly`, `pro_lifetime` (retired, still accepted) |
 | `src` | `razorpay` or `play` |
-| `iat`, `exp` | seconds; `exp` = min(now + 7 days, store expiry) |
+| `iat`, `exp` | seconds; `exp` = min(now + 7 days, store expiry); for `pro_report` the store expiry is the payment time + 1 hour (`REPORT_UNLOCK_SECONDS`) |
 | `kh` | Razorpay only: first 16 bytes of SHA-256(licence key), base64url (22 chars). Not reversible |
 | `env` | `dev`, `staging` or `production` of the issuing Worker |
 
 **Keys:** the private key is the Worker secret `LICENCE_SIGNING_KEY` (PKCS#8, base64url). The public key is `NEXT_PUBLIC_LICENCE_PUBLIC_KEY` (raw 32 bytes, base64url). The Worker derives its own verifier from the private key for refresh proofs. Generate a pair with the one-click GitHub Action **Create licence keys** (`.github/workflows/licence-keys.yml`: stores the private key straight in the Worker secret and prints only the public key; refuses to replace an existing key unless asked; one pair per environment, public key in `LICENCE_PUBLIC_KEY_STAGING` / `LICENCE_PUBLIC_KEY_PRODUCTION`) or locally with `npm run licence:keys`. The pricing page enables Buy only when both `NEXT_PUBLIC_RAZORPAY_ENABLED=1` and the public key are baked into the build.
 
-**Client verification (`lib/pro.ts`):** the signature verifies, the claims have the right shape, `exp` > now, `env` matches `NEXT_PUBLIC_ENV` (when both are known), and the plan is a web plan. Fresh when more than 2 days are left; otherwise refresh with `{ key, token }`. Clock rollback: if now is more than an hour before `lastSeen`, or more than 5 minutes before `iat`, the token is not trusted offline. `peekLicence` reads claims without checking and is only used for display.
+**Client verification (`lib/pro.ts`):** the signature verifies, the claims have the right shape, `exp` > now, `env` matches `NEXT_PUBLIC_ENV` (when both are known), and the plan is a web plan. Fresh when more than 2 days are left; otherwise refresh with `{ key, token }`. **`pro_report` is never refreshed:** a valid token is Pro until `exp` with no network call; once it has expired or fails verification, `finealth.pro.v1` is deleted and the notice "Your report unlock has ended and was removed from this browser." shows (retention, REQ-029). Clock rollback: if now is more than an hour before `lastSeen`, or more than 5 minutes before `iat`, the token is not trusted offline. `peekLicence` reads claims without checking and is only used for display.
 
 **Refresh proof (Worker):** a token counts as proof when its signature is ours, `src` is razorpay, `env` matches, `kh` equals the hash of the key (or its canonical `sub_` key), and `iat` is within 30 days. Otherwise the request counts as a new activation.
 
 ## 7.1 On the Android app
 `apps/mobile/src/lib/licence.ts` checks the same token with `@noble/curves` Ed25519 (Hermes has no WebCrypto Ed25519) and the shared `isLicenceClaims`; the environment check is stricter than the web's (a token without `env` is refused when the build sets one); unit tests sign with WebCrypto exactly as the Worker does and verify with noble. `src/lib/pro.ts` mirrors the web rules: Pro only from a token that verifies, is not expired and matches `EXPO_PUBLIC_ENV`; refresh when under 2 days are left, sending the old token as proof; refunded, invalid or expired → record removed with a notice; offline → Pro while the old token is valid, otherwise free and unconfirmed (no Pro, no ads) with a retry every minute and on every return to the foreground; a clock set back more than an hour cannot keep a token alive. A refresh only removes or rewrites the record it checked (a purchase stored meanwhile stays), and an answer the build cannot verify ends with a notice instead of a retry loop. `ProProvider` runs every read and write of the licence one at a time, and drops the answer of a check that was overtaken.
 
-Play flow (`src/lib/billing.ts`, expo-iap): Buy opens the Play sheet (subscription `pro` with the base plan's offer token, or the in-app product `pro_lifetime`); the purchase listener sends `{ purchaseToken, productId, kind }` to `/api/v1/play/verify`; only after the signed answer verifies is the purchase acknowledged (`finishTransaction`, not consumed). The decisions are pure functions in `src/lib/purchases.ts` (unit tested). At start and on every return to the app (at most every 5 minutes) a quiet sync reads `getAvailablePurchases()`: while Pro is active it re-checks only unacknowledged purchases (an interrupted purchase or a failed acknowledgement); with no Pro on the phone it checks every owned purchase, so a subscription that is active again after a hold, or a reinstall, gets Pro back without Restore. Google refunds any purchase never acknowledged within 3 days. Pending payments show "pending with Google Play" (also from Restore). Every licence request gives up after 15 s, so one hung request cannot block the queue. A Play purchase follows the Google account, so the app offers no "Remove Pro" for it (the sync would bring it back); website keys keep the Remove button. Restore runs the same check and shows the real reason (offline, refunded) when it cannot restore; "not found" only when no Finealth product is owned. The subscription offer is the plain base plan (`pickBaseOffer`), never a trial or intro offer. A build without `EXPO_PUBLIC_LICENCE_PUBLIC_KEY` hides Buy, Restore and key entry, and `app.config.ts` stops a production build without the key, the real AdMob ids or an https API base.
+Play flow (`src/lib/billing.ts`, expo-iap): Buy opens the Play sheet for the consumable in-app product `pro_report`; the purchase listener sends `{ purchaseToken, productId, kind: 'product' }` to `/api/v1/play/verify`; only after the signed answer verifies is the purchase finished (`finishTransaction`, consumed for `pro_report` so it can be bought again; acknowledged only for the retired `pro` / `pro_lifetime`). The stored record keeps `plan`; a `pro_report` record is deleted on the phone when its hour ends, without a network call. The decisions are pure functions in `src/lib/purchases.ts` (unit tested). At start and on every return to the app (at most every 5 minutes) a quiet sync reads `getAvailablePurchases()`: while Pro is active it re-checks only unacknowledged purchases (an interrupted purchase or a failed acknowledgement); with no Pro on the phone it checks every owned purchase, so a subscription that is active again after a hold, or a reinstall, gets Pro back without Restore. Google refunds any purchase never acknowledged within 3 days. Pending payments show "pending with Google Play" (also from Restore). Every licence request gives up after 15 s, so one hung request cannot block the queue. A Play purchase follows the Google account, so the app offers no "Remove Pro" for it (the sync would bring it back); website keys keep the Remove button. Restore runs the same check and shows the real reason (offline, refunded) when it cannot restore; "not found" only when no Finealth product is owned. The subscription offer is the plain base plan (`pickBaseOffer`), never a trial or intro offer. A build without `EXPO_PUBLIC_LICENCE_PUBLIC_KEY` hides Buy, Restore and key entry, and `app.config.ts` stops a production build without the key, the real AdMob ids or an https API base.
 
 Backup and restore are free on both platforms. `finance-core/schema.ts` range-checks every restored value (ages 0–120, years 0–100, percentages −100…100, amounts within ±10 trillion, snapshot scores 0–100), and the retirement and goal maths cap their loops at 120 years / 1,200 months.
 
@@ -283,14 +287,14 @@ Static files are served by Workers Static Assets before the Worker runs (`run_wo
 | Route | Body | Success | Notes |
 |---|---|---|---|
 | `GET /api/v1/health` | | `{ ok, release, env, checks: { signingKey, razorpay } }` | `ok` / `missing` per check |
-| `POST /api/v1/checkout` | `{ plan: pro_yearly \| pro_lifetime, currency: INR \| USD }` | `{ provider: 'razorpay', keyId, plan, currency, amount, orderId \| subscriptionId, name, description }` | Kill switch `checkout` → 503. Lifetime: order at `SKUS` price, random receipt `fh-…`. Yearly: subscription on the INR or USD plan, 10 cycles, `customer_notify`. Missing USD plan → 503 "International payments are not enabled yet." Notes `{ product: 'finealth', plan }` |
-| `POST /api/v1/checkout/confirm` | `razorpay_payment_id`, `razorpay_signature`, exactly one of `razorpay_order_id` / `razorpay_subscription_id` | `{ token, key, plan }` | HMAC-SHA256 of `order_id|payment_id` or `payment_id|subscription_id`. Captures an `authorized` lifetime payment of our own order. Counts activation once per payment (`fh_confirmed`) |
+| `POST /api/v1/checkout` | `{ plan: pro_report, currency: INR \| USD }` | `{ provider: 'razorpay', keyId, plan, currency, amount, orderId, name, description }` | Kill switch `checkout` → 503. Order at the `SKUS` price (INR 1900 / USD 99), random receipt `fh-…`, notes `{ product: 'finealth', plan }`. Any other plan (the retired ones included) → 400 "Choose a plan: pro_report." |
+| `POST /api/v1/checkout/confirm` | `razorpay_payment_id`, `razorpay_signature`, exactly one of `razorpay_order_id` / `razorpay_subscription_id` | `{ token, key, plan }` | HMAC-SHA256 of `order_id|payment_id` or `payment_id|subscription_id`. Captures an `authorized` payment of our own order. A legacy subscription confirm is still accepted. Counts activation once per payment (`fh_confirmed`) |
 | `POST /api/v1/licence/verify` | `{ key, activate?: boolean, token?: string }` | `{ token }` or `{ token, key }` when a subscription charge's `pay_` resolves to its `sub_` | `activate: true` counts; a refresh with a valid proof does not. Plan always comes from Razorpay |
-| `POST /api/v1/play/verify` | `{ purchaseToken, productId, kind: subscription \| product }` | `{ token }` | Subscriptions v2: ACTIVE, IN_GRACE_PERIOD or CANCELED with a future expiry → token to expiry; PENDING → 409; 410 → expired. Products: state 0 → lifetime token; 1 or refunded → 403; 2 → 409 |
+| `POST /api/v1/play/verify` | `{ purchaseToken, productId, kind: subscription \| product }` | `{ token }` | Products: `PLAY_REPORT_PRODUCT_ID` (`pro_report`) state 0 → `pro_report` token ending `purchaseTimeMillis` + 1 hour (missing time → `invalid_key`, hour over → 403 `expired`); `pro_lifetime` state 0 → lifetime token; 1 or refunded → 403; 2 → 409. Retired subscription `pro` (v2): ACTIVE, IN_GRACE_PERIOD or CANCELED with a future expiry → token to expiry; PENDING → 409; 410 → expired |
 | `POST /api/v1/errors` | `{ platform: web \| android \| ios, message, stack?, release?, route? }` | 204 | Scrubbed again and logged with a fingerprint. No client calls it yet |
 | other `/api/*` | | 404 `not_found` | |
 
-**Razorpay checks in `resolveRazorpayKey`:** a `pay_` key must belong to an order with our notes, plan `pro_lifetime`, matching amount and currency, status paid or attempted, payment captured and not refunded (any refund ends Pro). A `pay_` from a subscription invoice resolves to its subscription. A `sub_` key must carry our notes and a current or legacy yearly plan id; `active` or `pending` → expiry = `current_end` + 3 days grace; `created` or `authenticated` → 409 pending; `cancelled` → Pro until the paid period ends; anything else → 403 expired. The latest paid invoice payment is checked for refunds. Activations: `notes.fh_activations` +1 up to `MAX_ACTIVATIONS` (5); a failed write still grants (RSK-007).
+**Razorpay checks in `resolveRazorpayKey`:** a `pay_` key must belong to an order with our notes, plan `pro_report` or `pro_lifetime`, matching amount and currency, status paid or attempted, payment captured and not refunded (any refund ends Pro). A `pay_` from a subscription invoice resolves to its subscription. A `sub_` key must carry our notes and a current or legacy yearly plan id; `active` or `pending` → expiry = `current_end` + 3 days grace; `created` or `authenticated` → 409 pending; `cancelled` → Pro until the paid period ends; anything else → 403 expired. The latest paid invoice payment is checked for refunds. For `pro_report` the payment must carry Razorpay's `created_at`; expiry = `created_at` + 3,600 s, and a key whose hour is over gets 403 `expired` ("This report unlock has ended. Unlock again on the pricing page to see the full report.") before any capture or activation count, so re-sending the key can never extend the hour. Activations: `notes.fh_activations` +1 up to `MAX_ACTIVATIONS` (5), or `REPORT_MAX_ACTIVATIONS` (2) for `pro_report`; a failed write still grants (RSK-007).
 
 **Error body:** `{ error: { code, message } }`, with `retry-after: 60` on 429.
 
@@ -300,7 +304,7 @@ Static files are served by Workers Static Assets before the Worker runs (`run_wo
 | `invalid_key` | 400 | Any bad, unknown or foreign key (one message for all) |
 | `invalid_payment` | 400 | Bad Checkout signature or ids |
 | `refunded` | 403 | Purchase refunded |
-| `expired` | 403 | Subscription ended |
+| `expired` | 403 | Report hour over, or an older subscription ended |
 | `too_many_activations` | 403 | Over the browser limit |
 | `forbidden_origin` | 403 | Foreign Origin |
 | `pending` | 409 | Payment still processing |
@@ -315,18 +319,18 @@ Static files are served by Workers Static Assets before the Worker runs (`run_wo
 # 9. Configuration
 | What | Where | Value |
 |---|---|---|
-| Display prices | `packages/finance-core/src/plan.ts` `PLAN_PRICES` | Monthly ₹29 / US$0.99 (Android only), Yearly ₹199 / US$7.99, Lifetime ₹499 / US$19.99 |
-| Charged web prices | `apps/api/src/config/skus.ts` `SKUS` (minor units) | Lifetime INR 49900 / USD 1999; Yearly INR 19900 / USD 799 (the Razorpay plan does the yearly charge) |
+| Display prices | `packages/finance-core/src/plan.ts` `PLAN_PRICES` (`REPORT_PRICE`) | Pro report unlock ₹19 / US$0.99 |
+| Charged web prices | `apps/api/src/config/skus.ts` `SKUS` (minor units) | `pro_report` INR 1900 / USD 99 (sold); `pro_lifetime` INR 49900 / USD 1999 kept only to verify older keys |
+| Report window | `licence.ts` `REPORT_UNLOCK_SECONDS`, `REPORT_MAX_ACTIVATIONS` | 3,600 s from payment; 2 browsers or phones |
 | Free limits | `plan.ts` `FREE_LIMITS` | debts 3, goals 1, health actions 1, snapshots 0 |
 | Token lifetime | `licence.ts` | 7 days; refresh under 2 days |
 | Renewal grace | `skus.ts` `RENEWAL_GRACE_SECONDS` | 3 days |
-| Yearly cycles | `skus.ts` `YEARLY_TOTAL_COUNT` | 10 |
-| Activations | Worker `MAX_ACTIVATIONS` | 5 |
-| Play products | Worker vars, `apps/mobile/src/lib/config.ts` `PLAY` | package `com.tezech.finealth`, subscription `pro` (base plans `monthly`, `yearly`), product `pro_lifetime` |
+| Activations | Worker `MAX_ACTIVATIONS` | 5 (older plans) |
+| Play products | Worker vars, `apps/mobile/src/lib/config.ts` `PLAY` | package `com.tezech.finealth`, consumable `pro_report` (`PLAY_REPORT_PRODUCT_ID`, on sale); retired subscription `pro` (base plans `monthly`, `yearly`) and product `pro_lifetime`, still verified |
 | App public config | `apps/mobile/.env.example`, `eas.json` profiles | `EXPO_PUBLIC_ENV`, `EXPO_PUBLIC_API_BASE`, `EXPO_PUBLIC_LICENCE_PUBLIC_KEY`, `EXPO_PUBLIC_ADMOB_BANNER_ID`; build-time `ADMOB_ANDROID_APP_ID` (Google test app id when empty), `EAS_PROJECT_ID` |
 | Production host | `lib/config.ts` `PRODUCTION_HOST`, Worker `CANONICAL_HOST` | `finealth.teiqtools.com` |
 
-`plan.ts` and `skus.ts` agree today. A price change means: a new Razorpay plan (never edit an old one), its id in `RAZORPAY_PLAN_ID_YEARLY_*`, the old id added to `RAZORPAY_PLAN_IDS_YEARLY_LEGACY`, `skus.ts`, `plan.ts` and Play Console updated together.
+`plan.ts` and `skus.ts` agree today. A price change means `skus.ts`, `plan.ts` and the Play Console price of `pro_report` updated together. The Razorpay yearly plan ids stay only so older `sub_…` keys keep verifying.
 
 # 10. Error states shown to people
 | Where | Message | Cause |
@@ -337,9 +341,10 @@ Static files are served by Workers Static Assets before the Worker runs (`run_wo
 | Goal planner | "Shortfall" tile and "Push a goal out a few years, lower its cost, or raise the budget to close the gap." | budget < needed |
 | Tool pages | "Check the inputs" | `compute` threw |
 | My Plan | "That file is too large to be a Finealth backup." / "That file is not a Finealth backup (it is not valid JSON)." / "That file is not a Finealth backup." / "The backup had nothing we could restore." | import checks |
-| Restore Pro | "That ID was not recognised. Paste the payment ID (pay_…) or subscription ID (sub_…) from your Razorpay receipt." | `invalid_key` |
+| Restore Pro | "That ID was not recognised. Paste the payment ID (pay_…) from your Razorpay receipt (or the sub_… ID of an older yearly plan)." | `invalid_key` |
 | Restore Pro / notice | "This purchase was refunded, so Pro is no longer active on this browser." | `refunded` |
-| Restore Pro / notice | "This subscription has ended. Buy Pro again on the pricing page to keep Pro." | `expired` |
+| Restore Pro / notice | "This Pro purchase has ended. Unlock a report again on the pricing page whenever you need one." | `expired` |
+| Notice | "Your report unlock has ended and was removed from this browser." | a stored `pro_report` token expired (client-side, no API call) |
 | Restore Pro | "This licence key has been activated on too many browsers. Contact support to reset it." | `too_many_activations` |
 | Restore Pro | "This payment is still processing. Please try again in a few minutes." | `pending` |
 | Restore Pro | "Too many attempts. Please wait a minute and try again." | `rate_limited` |

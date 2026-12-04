@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — 2026-12-04
+### Changed
+- **Pay per report replaces subscriptions** (REQ-028, founder decision 4 Dec 2026). One payment of ₹19 / US$0.99 unlocks every Pro feature for one hour from the moment of payment, on the web (Razorpay order `pro_report`) and on Android (Play consumable `pro_report`, consumed after the server check so it can be bought again). The hour is counted from the store's own payment time, so the Worker stays stateless and re-sending a key can never extend it; one payment opens 2 browsers or phones. Pro Yearly, Lifetime and Monthly are no longer sold; keys bought earlier keep working (`/checkout` now refuses them with 400).
+- Pricing, home, Restore Pro, Privacy, Terms and Refund pages, the Android Pro screen, the user manual, HLD and LLD describe pay per report. Legal pages updated 4 December 2026.
+- **Premium motion** (REQ-031): pages and card lists settle in one after another, changed numbers pop, the score ring draws itself, bars glide, the featured plan has a slow light round its border, primary buttons catch the light, notices slide in and FAQ answers open smoothly (web); cards rise in, buttons press, stats and the score pulse and bars glide (Android). Transform and colour only; everything is off under reduced motion and in print.
+- Next.js 16.4.4 → 16.4.6 (security advisories in ≤ 16.4.4 stopped the build).
+### Added
+- **Retention policy** (REQ-029): Privacy → "How long we keep things". No payment details are kept by Finealth; a report unlock's payment ID and token are deleted from the browser or phone by the app itself when the hour ends (no network call, notice "Your report unlock has ended and was removed from this browser."); Worker logs keep only a key fingerprint for at most 3 days.
+- Test cases TC-W-PRO-009, TC-W-LEG-009/010, TC-W-HLT-012, TC-A-LIC-010/011/012, TC-A-PLAY-005, TC-M-PRO-018, TC-N-PRIV-008, TC-N-CMPL-006 with Robot, unit and Maestro automation; report-unlock test tokens in `tests/automation/tools/build-pro-site.mjs`.
+### Fixed
+- **PDF without our address** (REQ-030): Print / save PDF no longer prints the browser's header and footer (site address, title, date): `@page { margin: 0 }` with the margin moved to the page body; printed links never show their URL and the skip link is hidden.
+- TC-N-CMPL-003 read the calculator catalogue from its old path (`apps/web/src/lib/toolCatalog.ts`); it now reads `packages/finance-core/src/catalog.ts`.
+
 ## Unreleased — 2026-11-14
 ### Added
 - One-click GitHub Action **Create licence keys** (`.github/workflows/licence-keys.yml`): creates the Pro token key pair inside GitHub, stores the private key as the Worker secret `LICENCE_SIGNING_KEY` without printing it, and shows the public key to copy into `LICENCE_PUBLIC_KEY_STAGING` or `LICENCE_PUBLIC_KEY_PRODUCTION` (deploy reads one per environment, falling back to the old `LICENCE_PUBLIC_KEY`). Refuses to replace an existing key unless "replace" is ticked (production also needs a typed confirmation and a release approver), stops if the Worker cannot be read, and installs only wrangler without install scripts.
