@@ -19,6 +19,13 @@ import { envMatches, importVerifyKey, nowSeconds, TOKEN_REFRESH_SECONDS, verifyL
 export type WebPlan = 'pro_report' | 'pro_yearly' | 'pro_lifetime';
 export const WEB_PLANS: WebPlan[] = ['pro_report', 'pro_yearly', 'pro_lifetime'];
 /** Shown once when an ended report unlock is removed from this browser. */
+/** Warn this long before a report unlock ends (ReportTimer in components/ProProvider.tsx). */
+export const REPORT_WARN_SECONDS = 5 * 60;
+/** What the report timer says: null outside the last 5 minutes, else the minutes left (at least 1). */
+export const reportMinutesLeft = (exp: number, now: number): number | null => {
+  const left = exp - now;
+  return left > REPORT_WARN_SECONDS ? null : Math.max(1, Math.ceil(left / 60));
+};
 export const REPORT_ENDED_NOTICE = 'Your report unlock has ended and was removed from this browser.';
 
 export interface StoredPro {
@@ -33,6 +40,7 @@ export type ApiErrorCode = 'invalid_key' | 'refunded' | 'expired' | 'too_many_ac
 
 /** Clock more than an hour behind the last time we saw → do not trust the device clock; refresh online. */
 const ROLLBACK_SLACK = 3600;
+const REPORT_ROLLBACK_SLACK = 60;
 
 /** `key`: the API answered for a different (canonical) key — a renewal's pay_… id resolves to its sub_… — keep that one. */
 export type TokenResult = { ok: true; token: string; key?: string } | { ok: false; code: ApiErrorCode; message: string };
@@ -94,7 +102,7 @@ export function clearStoredPro(kv: KV | null): void {
 const MESSAGES: Record<ApiErrorCode, string> = {
   invalid_key: `That ID was not recognised. ${KEY_HINT}`,
   refunded: 'This purchase was refunded, so Pro is no longer active on this browser.',
-  expired: 'This Pro purchase has ended. Unlock a report again on the pricing page whenever you need one.',
+  expired: 'This Pro purchase has ended. Unlock a report again on the pricing page whenever you need one. If you paid but never got your hour, email support with the payment ID for a full refund.',
   too_many_activations: 'This licence key has been activated on too many browsers. Contact support to reset it.',
   pending: 'This payment is still processing. Please try again in a few minutes.',
   rate_limited: 'Too many attempts. Please wait a minute and try again.',
@@ -190,7 +198,9 @@ export async function resolvePro(deps: ResolveDeps): Promise<ProStatus> {
   const now = deps.now ?? nowSeconds();
   const verified = await checkToken(stored.token, { ...deps, now });
   // A clock set back (vs. the last time seen, or before the token was issued) cannot keep an old token alive offline.
-  const rolledBack = (stored.lastSeen !== undefined && now < stored.lastSeen - ROLLBACK_SLACK) || (!!verified && now < verified.iat - 300);
+  // A report unlock lasts only an hour, so its clock check is tighter (RSK-001): a minute back is enough to stop it.
+  const slack = stored.plan === 'pro_report' ? REPORT_ROLLBACK_SLACK : ROLLBACK_SLACK;
+  const rolledBack = (stored.lastSeen !== undefined && now < stored.lastSeen - slack) || (!!verified && now < verified.iat - 300);
   const claims = rolledBack ? null : verified;
   const lastSeen = Math.max(now, stored.lastSeen ?? 0);
   // A report unlock cannot be extended, so it is never refreshed: Pro while its token is valid, then the record is

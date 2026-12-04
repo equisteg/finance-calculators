@@ -132,6 +132,7 @@ TC-W-PRO-009 A report unlock is Pro for its hour without a licence check, then i
     Pro Badge Should Show
     Test Id Should Contain    pro-active    Pro report unlock
     Test Id Should Contain    pro-active    Open until
+    Test Id Should Contain    report-timer    until
     Main Text Should Contain    Nothing is kept on our server.
     Page Should Not Contain Element    css=[data-testid="pro-unconfirmed"]
     ${reqs}=    Get Network Requests

@@ -9,6 +9,13 @@
 ### Added
 - **Retention policy** (REQ-029): Privacy → "How long we keep things". No payment details are kept by Finealth; a report unlock's payment ID and token are deleted from the browser or phone by the app itself when the hour ends (no network call, notice "Your report unlock has ended and was removed from this browser."); Worker logs keep only a key fingerprint for at most 3 days.
 - Test cases TC-W-PRO-009, TC-W-LEG-009/010, TC-W-HLT-012, TC-A-LIC-010/011/012, TC-A-PLAY-005, TC-M-PRO-018, TC-N-PRIV-008, TC-N-CMPL-006 with Robot, unit and Maestro automation; report-unlock test tokens in `tests/automation/tools/build-pro-site.mjs`.
+### Changed (specialist review round 1)
+- A report unlock's hour now starts when Pro is first delivered, not at payment: a slow confirm, a closed tab or a pending Google Play payment keeps the full hour (first use within 72 hours, otherwise refunded). The start time is a signed stamp in the store's own record (Razorpay payment notes, Play `developerPayload`), so the Worker stays stateless and a key can never be stretched.
+- Google Play report unlocks are acknowledged by the Worker before Pro is granted (no free unlocks through a blocked consume); the app consumes delivered unlocks, including ones whose hour is over, so the next unlock can always be bought.
+- Every page shows "Pro report open until <time>" during an unlock and a print-or-export reminder in the last 5 minutes; when the hour ends no ad appears on the page being read (web until the next page, app until the next start).
+- Privacy policy covers the Android app (AdMob, app storage, Keystore) and states exactly which notes are written to the Razorpay record; Terms and Refund explain the 2-browser (web) / one-phone (Play) rule, the 72-hour first-use window and Google Play refunds.
+- Android: only Google Play's own price is shown and Buy waits for it; neutral payment-ID wording; "Open your full report" after unlocking; one shared reduce-motion reading.
+- Reduced motion also stops looping animations; the pricing button's shine replays on hover; loading skeletons keep their pulse; success box says "Your payment ID".
 ### Fixed
 - **PDF without our address** (REQ-030): Print / save PDF no longer prints the browser's header and footer (site address, title, date): `@page { margin: 0 }` with the margin moved to the page body; printed links never show their URL and the skip link is hidden.
 - TC-N-CMPL-003 read the calculator catalogue from its old path (`apps/web/src/lib/toolCatalog.ts`); it now reads `packages/finance-core/src/catalog.ts`.

@@ -62,7 +62,7 @@ export function HealthCheck() {
       actions={
         isPro ? (
           <>
-            <button type="button" className="btn btn-secondary" onClick={() => window.print()} data-testid="print-report">
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()} data-testid="print-report" title="If your browser still prints the web address, turn off “Headers and footers” in its print window.">
               Print / save PDF
             </button>
             <button type="button" className="btn btn-primary" onClick={saveSnapshot} data-testid="save-snapshot">

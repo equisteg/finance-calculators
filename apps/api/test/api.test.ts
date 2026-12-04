@@ -12,9 +12,10 @@ import {
 import type { Env } from '../src/env.ts';
 import app from '../src/index.ts';
 import { resetGoogleTokenCache } from '../src/lib/google.ts';
-import { scrub } from '../src/lib/scrub.ts';
+import { scrub, sha256Hex } from '../src/lib/scrub.ts';
+import { makeUnlockStamp } from '../src/lib/signing.ts';
 import { CHECKOUT_PAUSED_MESSAGE, INVALID_PAYMENT_MESSAGE } from '../src/routes/checkout.ts';
-import { INVALID_KEY_MESSAGE, REFUNDED_MESSAGE, REPORT_ENDED_MESSAGE, TOO_MANY_ACTIVATIONS_MESSAGE } from '../src/routes/licence.ts';
+import { INVALID_KEY_MESSAGE, REFUNDED_MESSAGE, REPORT_ENDED_MESSAGE, REPORT_UNUSED_MESSAGE, TOO_MANY_ACTIVATIONS_MESSAGE } from '../src/routes/licence.ts';
 
 const BASE = 'https://finealth.test';
 const RZ = 'https://api.razorpay.com/v1';
@@ -888,30 +889,51 @@ describe('pay per report (pro_report) — Razorpay', () => {
       { amount: 1900, created_at: now() - ago, notes: [], ...p },
       { amount: 1900, notes: { product: 'finealth', plan: 'pro_report' }, ...o },
     );
+  /** The signed start stamp the Worker writes on the first delivery (`fh_unlocked`). */
+  const stamp = async (at: number, id = PAY, key?: string) => makeUnlockStamp(await importSigningKey(key ?? signingKeyB64), id, at);
+  const confirmBody = async () => ({ razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: await hmac(`${ORDER}|${PAY}`) });
 
-  it('confirm → pro_report token that ends 1 hour after the payment, not 7 days; activation #1 counted (TC-A-015)', async () => {
+  it('confirm → the hour starts at delivery: token ends now + 1 hour, start stamp saved with activation #1 (TC-A-015)', async () => {
     rz(rep(600));
-    const res = await post('/api/v1/checkout/confirm', { razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: await hmac(`${ORDER}|${PAY}`) });
+    const res = await post('/api/v1/checkout/confirm', await confirmBody());
     expect(res.status).toBe(200);
     expect(await res.clone().json()).toMatchObject({ key: PAY, plan: 'pro_report' });
     const c = (await claimsOf(res))!;
     expect(c).toMatchObject({ plan: 'pro_report', src: 'razorpay', kh: await licenceKeyHash(PAY) });
-    expect(Math.abs(c.exp - (now() - 600 + HOUR))).toBeLessThanOrEqual(2);
-    expect(patchBody(`/payments/${PAY}`).notes).toEqual({ fh_activations: '1', fh_confirmed: '1' });
+    expect(Math.abs(c.exp - (now() + HOUR))).toBeLessThanOrEqual(2);
+    const notes = patchBody(`/payments/${PAY}`).notes;
+    expect(notes).toMatchObject({ fh_activations: '1', fh_confirmed: '1' });
+    expect(notes.fh_unlocked).toMatch(/^\d{10}\.[A-Za-z0-9_-]{86}$/);
   });
 
-  it('re-sending the key never stretches the unlock: every token ends at payment time + 1 hour (TC-A-015)', async () => {
-    rz(rep(3000, { notes: { fh_activations: '1' } }));
-    const c = (await claimsOf(await post('/api/v1/licence/verify', { key: PAY, activate: true })))!;
-    expect(Math.abs(c.exp - (now() - 3000 + HOUR))).toBeLessThanOrEqual(2);
+  it('a late confirm (2 hours after paying, e.g. a closed tab retried) still gets its full hour (TC-A-019)', async () => {
+    rz(rep(2 * HOUR));
+    const c = (await claimsOf(await post('/api/v1/checkout/confirm', await confirmBody())))!;
+    expect(Math.abs(c.exp - (now() + HOUR))).toBeLessThanOrEqual(2);
+  });
+
+  it('re-sending the key never stretches the unlock: the token ends at the stamped start + 1 hour (TC-A-015)', async () => {
+    const started = now() - 3000;
+    rz(rep(4000, { notes: { fh_activations: '1', fh_unlocked: await stamp(started) } }));
+    const res = await post('/api/v1/licence/verify', { key: PAY, activate: true });
+    const c = (await claimsOf(res))!;
+    expect(c.exp).toBe(started + HOUR);
+    expect(patchBody(`/payments/${PAY}`).notes.fh_unlocked).toBe(await stamp(started)); // unchanged
+  });
+
+  it('boundary: stamped start 3,599 s ago → token for the last second; 3,600 s ago → 403 expired (TC-A-020)', async () => {
+    const a = now() - (HOUR - 1);
+    rz(rep(HOUR + 60, { notes: { fh_activations: '1', fh_unlocked: await stamp(a) } }));
+    const ok = await post('/api/v1/licence/verify', { key: PAY, activate: true });
+    expect(ok.status).toBe(200);
+    expect((await claimsOf(ok))!.exp).toBe(a + HOUR);
+    rz(rep(HOUR + 60, { notes: { fh_activations: '1', fh_unlocked: await stamp(now() - HOUR) } }));
+    expect((await post('/api/v1/licence/verify', { key: PAY, activate: true })).status).toBe(403);
   });
 
   it('after the hour → 403 expired with the report message; nothing captured or counted (TC-A-016)', async () => {
-    rz(rep(HOUR + 5));
-    for (const res of [
-      await post('/api/v1/licence/verify', { key: PAY, activate: true }),
-      await post('/api/v1/checkout/confirm', { razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: await hmac(`${ORDER}|${PAY}`) }),
-    ]) {
+    rz(rep(3 * HOUR, { notes: { fh_activations: '1', fh_confirmed: '1', fh_unlocked: await stamp(now() - HOUR - 5) } }));
+    for (const res of [await post('/api/v1/licence/verify', { key: PAY, activate: true }), await post('/api/v1/checkout/confirm', await confirmBody())]) {
       expect(res.status).toBe(403);
       expect(await errOf(res)).toEqual({ code: 'expired', message: REPORT_ENDED_MESSAGE });
     }
@@ -919,14 +941,58 @@ describe('pay per report (pro_report) — Razorpay', () => {
     expect(calls('POST', `/payments/${PAY}/capture`)).toHaveLength(0);
   });
 
+  it('never delivered within 72 hours → 403 expired with the refund message; nothing counted (TC-A-019)', async () => {
+    rz(rep(72 * HOUR + 60));
+    const res = await post('/api/v1/licence/verify', { key: PAY, activate: true });
+    expect(res.status).toBe(403);
+    expect(await errOf(res)).toEqual({ code: 'expired', message: REPORT_UNUSED_MESSAGE });
+    expect(patched(`/payments/${PAY}`)).toBe(0);
+  });
+
+  it('a forged or foreign start stamp in the payment notes is ignored: the hour starts now, never later (TC-A-019)', async () => {
+    const future = now() + 50 * HOUR;
+    for (const fake of [`${future}.${'A'.repeat(86)}`, await stamp(future, PAY, await otherSigningKey()), await stamp(now() - 600, 'pay_SomeoneElse1234')]) {
+      rz(rep(1200, { notes: { fh_unlocked: fake } }));
+      const c = (await claimsOf(await post('/api/v1/licence/verify', { key: PAY, activate: true })))!;
+      expect(Math.abs(c.exp - (now() + HOUR))).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('first delivery whose start stamp cannot be saved → 503, no token (the hour could otherwise restart) (TC-A-019)', async () => {
+    rz({ ...rep(600), [`PATCH /payments/${PAY}`]: () => json({ error: { code: 'SERVER_ERROR' } }, 500) });
+    const res = await post('/api/v1/licence/verify', { key: PAY, activate: true });
+    expect(res.status).toBe(503);
+  });
+
+  it('an authorized report payment is captured on confirm, then unlocked (TC-A-015)', async () => {
+    rz({ ...rep(60, { status: 'authorized' }), [`POST /payments/${PAY}/capture`]: payment({ amount: 1900, created_at: now() - 60, status: 'captured' }) });
+    const res = await post('/api/v1/checkout/confirm', await confirmBody());
+    expect(res.status).toBe(200);
+    expect(JSON.parse(String((calls('POST', `/payments/${PAY}/capture`)[0]![1] as RequestInit).body))).toEqual({ amount: 1900, currency: 'INR' });
+  });
+
   it('opens on at most 2 browsers, whatever MAX_ACTIVATIONS says (TC-A-017)', async () => {
-    rz(rep(60, { notes: { fh_activations: '1' } }));
+    const st = await stamp(now() - 60);
+    rz(rep(60, { notes: { fh_activations: '1', fh_unlocked: st } }));
     expect((await post('/api/v1/licence/verify', { key: PAY, activate: true }, { env: env({ MAX_ACTIVATIONS: '9' }) })).status).toBe(200);
     expect(patchBody(`/payments/${PAY}`).notes.fh_activations).toBe('2');
-    rz(rep(60, { notes: { fh_activations: '2' } }));
+    rz(rep(60, { notes: { fh_activations: '2', fh_unlocked: st } }));
     const res = await post('/api/v1/licence/verify', { key: PAY, activate: true }, { env: env({ MAX_ACTIVATIONS: '9' }) });
     expect(res.status).toBe(403);
     expect(await errOf(res)).toEqual({ code: 'too_many_activations', message: TOO_MANY_ACTIVATIONS_MESSAGE });
+  });
+
+  it('logs only an 8-hex-character key fingerprint, never the payment id (TC-A-LIC-013)', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    rz(rep(60));
+    await post('/api/v1/licence/verify', { key: PAY, activate: true });
+    const lines = log.mock.calls.map((a) => String(a[0])).filter((l) => l.includes('licence_verify'));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) {
+      expect(l).not.toContain(PAY);
+      expect(JSON.parse(l).keyRef).toMatch(/^[0-9a-f]{8}$/);
+    }
+    log.mockRestore();
   });
 
   it('no payment time, or a refunded unlock → refused (fail closed) (TC-A-016)', async () => {
@@ -997,23 +1063,54 @@ describe('POST /api/v1/play/verify (Google Play)', () => {
     expect(res.status).toBe(403);
   });
 
-  it('report unlock (consumable pro_report) → pro_report until purchase time + 1 hour, even when consumed (TC-A-018)', async () => {
-    const bought = Date.now() - 20 * 60 * 1000;
-    playFetch({ purchaseState: 0, consumptionState: 1, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(bought) });
+  const playStamp = async (at: number) => makeUnlockStamp(await importSigningKey(signingKeyB64), `play:${await sha256Hex(TOKEN, 16)}`, at);
+  const ackUrl = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.tezech.finealth/purchases/products/pro_report/tokens/${TOKEN}:acknowledge`;
+  const ackCalls = () => fetchMock.mock.calls.filter(([u, i]) => String(u) === ackUrl && (i as RequestInit | undefined)?.method === 'POST');
+
+  it('report unlock, first delivery → acknowledged on the server with a signed start stamp BEFORE the token; hour starts now (TC-A-018)', async () => {
+    const bought = Date.now() - 2 * 3600 * 1000; // a pending payment that completed late still gets its hour
+    playFetch({ purchaseState: 0, acknowledgementState: 0, consumptionState: 0, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(bought) });
     const res = await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' });
     expect(res.status).toBe(200);
     const claims = (await verifyLicence(((await res.json()) as { token: string }).token, verifier))!;
-    expect(claims).toMatchObject({ plan: 'pro_report', src: 'play', exp: Math.floor(bought / 1000) + 3600 });
-    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith(`/purchases/products/pro_report/tokens/${TOKEN}`))).toBe(true);
+    expect(claims).toMatchObject({ plan: 'pro_report', src: 'play' });
+    expect(Math.abs(claims.exp - (now() + 3600))).toBeLessThanOrEqual(2);
+    expect(ackCalls()).toHaveLength(1);
+    const payload = JSON.parse(String((ackCalls()[0]![1] as RequestInit).body)).developerPayload as string;
+    expect(payload).toMatch(/^\d{10}\.[A-Za-z0-9_-]{86}$/);
   });
 
-  it('report unlock after the hour → 403 expired; without a purchase time → 400 (TC-A-018)', async () => {
-    playFetch({ purchaseState: 0, productId: 'pro_report', refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 2 * 3600 * 1000) });
-    const old = await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' });
-    expect(old.status).toBe(403);
-    expect((await errOf(old)).code).toBe('expired');
+  it('report unlock already delivered → ends at the stamped start + 1 hour, no second acknowledge, even when consumed (TC-A-018)', async () => {
+    const started = now() - 20 * 60;
+    playFetch({ purchaseState: 0, acknowledgementState: 1, consumptionState: 1, productId: 'pro_report', refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 3 * 3600 * 1000), developerPayload: await playStamp(started) });
+    const claims = (await verifyLicence(((await (await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' })).json()) as { token: string }).token, verifier))!;
+    expect(claims.exp).toBe(started + 3600);
+    expect(ackCalls()).toHaveLength(0);
+  });
+
+  it('report unlock: hour over → 403; unused after 72 hours → 403 (Google refunds); no purchase time → 400; acknowledge fails → 503 (TC-A-018)', async () => {
+    playFetch({ purchaseState: 0, acknowledgementState: 1, productId: 'pro_report', refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 5 * 3600 * 1000), developerPayload: await playStamp(now() - 3601) });
+    const ended = await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' });
+    expect(ended.status).toBe(403);
+    expect((await errOf(ended)).code).toBe('expired');
+    playFetch({ purchaseState: 0, acknowledgementState: 0, productId: 'pro_report', refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 73 * 3600 * 1000) });
+    expect((await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' })).status).toBe(403);
+    expect(ackCalls()).toHaveLength(0);
     playFetch({ purchaseState: 0, productId: 'pro_report', refundableQuantity: 1 });
     expect((await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' })).status).toBe(400);
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === 'https://oauth2.googleapis.com/token') return json({ access_token: 'ya29.test', expires_in: 3599 });
+      if (String(url) === ackUrl) return json({ error: { code: 500 } }, 500);
+      return json({ purchaseState: 0, acknowledgementState: 0, productId: 'pro_report', refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 60000) });
+    });
+    expect((await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' })).status).toBe(503);
+  });
+
+  it('report unlock refunded or pending → 403 / 409 (TC-A-018)', async () => {
+    playFetch({ purchaseState: 0, productId: 'pro_report', quantity: 1, refundableQuantity: 0, purchaseTimeMillis: String(Date.now() - 60000) });
+    expect((await errOf(await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' }))).code).toBe('refunded');
+    playFetch({ purchaseState: 2, productId: 'pro_report', purchaseTimeMillis: String(Date.now() - 60000) });
+    expect((await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' })).status).toBe(409);
   });
 
   it('lifetime product purchased → pro_lifetime', async () => {

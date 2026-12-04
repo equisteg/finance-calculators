@@ -11,6 +11,7 @@ import {
 } from 'expo-iap';
 import type { ProPlan } from '@finealth/shared-types';
 import { PLAY } from './config';
+import { finishKind } from './purchases';
 import type { PlaySource } from './pro';
 
 /**
@@ -63,7 +64,10 @@ export async function buy(plan: ProPlan): Promise<{ ok: true } | { ok: false; me
   try {
     await requestPurchase({ type: 'in-app', request: { google: { skus: [PLAY.reportProductId] } } });
     return { ok: true };
-  } catch {
+  } catch (e) {
+    // Play still holds the last unlock (not consumed yet, e.g. the app closed straight after paying): finish it first.
+    const code = String((e as { code?: unknown })?.code ?? '') + ' ' + String((e as { message?: unknown })?.message ?? '');
+    if (/already[-_ ]?owned/i.test(code)) return { ok: false, message: 'Your last unlock is still being finished. Tap "Restore Google Play purchase", then try again.' };
     return { ok: false, message: 'The purchase could not be started. Please try again.' };
   }
 }
@@ -76,9 +80,12 @@ export function toSource(p: Purchase): PlaySource | null {
   return null;
 }
 
+/** The consumable report unlock (see finishKind in lib/purchases.ts). */
+export const isReport = (p: { productId: string }) => finishKind(p.productId, PLAY.reportProductId) === 'consume';
+
 /** Acknowledge after the server check passed. A report unlock is consumed (so another can be bought); retired products are only acknowledged. */
 export async function acknowledge(p: Purchase): Promise<boolean> {
-  return finishTransaction({ purchase: p, isConsumable: p.productId === PLAY.reportProductId })
+  return finishTransaction({ purchase: p, isConsumable: isReport(p) })
     .then(() => true)
     .catch(() => false); // retried on the next sync (start or return to the app)
 }

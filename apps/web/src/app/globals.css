@@ -422,7 +422,7 @@ img, svg, video, canvas { max-width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
 /* PDF / print: no site address anywhere on the page.
@@ -663,7 +663,7 @@ img, svg, video, canvas { max-width: 100%; }
   }
   .btn-primary:not(:disabled):hover::after, .btn-primary:not(:disabled):focus-visible::after { transform: translateX(120%); }
   /* The pricing call to action also glints once on its own after the page settles, so the eye finds it. */
-  .btn-shine:not(:disabled)::after { animation: glint 1.1s var(--ease) 1.2s 1 both; }
+  .btn-shine:not(:disabled)::after { animation: glint 1.1s var(--ease) 1.2s 1 backwards; }
 
   /* Values that change (score, surplus, debt-free date …) pulse once so you can see what your edit moved. */
   .value-pop { animation: value-pop 0.55s var(--ease); transform-origin: left center; }
@@ -694,7 +694,7 @@ img, svg, video, canvas { max-width: 100%; }
 
 /* Page change: the page fades in (opacity on the wrapper only, so sticky bars keep their place) and its sections
    rise into place one after another. */
-.page-in > * > :not(.reveal, .fade-up, .stagger) { animation: rise-in 0.55s var(--ease) both; }
+.page-in > * > :not(.reveal, .fade-up, .stagger, .animate-pulse, .notice) { animation: rise-in 0.55s var(--ease) backwards; }
 .page-in > * > :nth-child(2) { animation-delay: 60ms; }
 .page-in > * > :nth-child(3) { animation-delay: 120ms; }
 .page-in > * > :nth-child(4) { animation-delay: 180ms; }

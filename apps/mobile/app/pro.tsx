@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { PLAN_LABELS, PRO_FEATURES, REPORT_PRICE } from '@finealth/finance-core';
 import { usePro } from '@/components/ProProvider';
 import { Button, Card, Notice, Screen, TextField, useStyles } from '@/components/ui';
 import { loadPrices, type PlayPrice } from '@/lib/billing';
-import { config } from '@/lib/config';
+import { config, PLAY } from '@/lib/config';
 import { KEY_HINT } from '@/lib/pro';
 
 const timeOf = (s: number) => new Date(s * 1000).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -30,8 +31,9 @@ export default function ProScreen() {
           <Text style={{ color: p.ok, fontWeight: '700', fontSize: 18 }}>{PLAN_LABELS.pro_report} is open</Text>
           <Text style={{ color: p.fg }} testID="pro-until">Every Pro feature is open until {timeOf(pro.status.claims.exp)}.</Text>
           <Text style={{ color: p.muted, fontSize: 12 }}>
-            It ends by itself an hour after you paid, then it is deleted from this phone. No subscription, nothing to cancel, and we keep no payment details.
+            It ends by itself an hour after it opened, then it is deleted from this phone. No subscription, nothing to cancel, and we keep no payment details.
           </Text>
+          <Button title="Open your full report" onPress={() => router.push('/')} testID="open-report" />
         </Card>
         {pro.message ? <Notice tone="ok">{pro.message}</Notice> : null}
       </Screen>
@@ -48,7 +50,9 @@ export default function ProScreen() {
             {pro.status.src === 'play' ? 'Bought on Google Play. Manage or cancel it in Google Play → Payments & subscriptions.' : 'Bought on the Finealth website.'}
           </Text>
           <Text style={{ color: p.muted, fontSize: 12 }}>The app re-checks your purchase every few days; it keeps working offline in between.</Text>
-          {pro.status.src === 'play' ? <Button title="Manage subscription" kind="secondary" onPress={() => Linking.openURL('https://play.google.com/store/account/subscriptions')} /> : null}
+          {pro.status.src === 'play' && c.plan !== 'pro_lifetime' ? (
+            <Button title="Manage subscription" kind="secondary" onPress={() => Linking.openURL(`https://play.google.com/store/account/subscriptions?sku=${PLAY.subscriptionId}&package=com.tezech.finealth`)} />
+          ) : null}
           {/* A Play purchase belongs to the Google account and comes back by itself (purchase sync), so "remove" would not stick. */}
           {pro.status.src === 'play' ? (
             <Text style={{ color: p.muted, fontSize: 12 }}>Pro follows the Google account signed in to Google Play on this phone.</Text>
@@ -75,12 +79,17 @@ export default function ProScreen() {
       </Card>
       <Card testID="plan-pro_report" highlight>
         <Text style={{ color: p.fg, fontWeight: '700', fontSize: 17 }}>{REPORT_PRICE.label}</Text>
-        <Text style={{ color: p.fg, fontSize: 24, fontWeight: '800' }}>{live ?? `${REPORT_PRICE.inr} / ${REPORT_PRICE.intl}`}</Text>
-        <Text style={{ color: p.muted }}>{REPORT_PRICE.note}</Text>
-        <Text style={{ color: p.muted, fontSize: 12 }}>Pay only when you need the full report. No subscription, nothing renews.</Text>
-        {pro.available ? <Button title="Unlock my report" onPress={() => pro.buy('pro_report')} busy={pro.busy} disabled={prices !== null && !live} testID="buy-pro_report" /> : null}
+        {/* Only Google Play's own price is shown next to the buy button (Play payments policy: prices must match the Play sheet). */}
+        <Text style={{ color: p.fg, fontSize: 24, fontWeight: '800' }} testID="price-pro_report">{live ?? (prices === null ? 'Price from Google Play…' : 'Not available')}</Text>
+        <Text style={{ color: p.muted }}>One payment · every Pro feature for 1 hour from when it opens</Text>
+        <Text style={{ color: p.muted, fontSize: 12 }}>
+          Pay only when you need the full report. No subscription, nothing renews. An unlock bought here works on this phone only and cannot be restored after reinstalling.
+        </Text>
+        {pro.available ? <Button title="Unlock my report" onPress={() => pro.buy('pro_report')} busy={pro.busy} disabled={!live} testID="buy-pro_report" /> : null}
       </Card>
-      {prices !== null && prices.length === 0 ? <Notice>Google Play billing is not available on this device right now. Prices shown are list prices.</Notice> : null}
+      {prices !== null && !live ? (
+        <Notice testID="play-unavailable">The report unlock is not available on Google Play on this device right now. Please try again later.</Notice>
+      ) : null}
       <Text style={{ color: p.muted, fontSize: 12, lineHeight: 18 }}>
         Payment is handled by Google Play. Each unlock is a one-time payment; nothing renews. By buying you agree to the{' '}
         <Text accessibilityRole="link" style={{ color: p.accent }} onPress={() => Linking.openURL(`${config.siteUrl}/terms/`)}>
@@ -97,7 +106,7 @@ export default function ProScreen() {
       {pro.available ? (
       <Card title="Already paid?">
         <Button title="Restore Google Play purchase" kind="secondary" onPress={pro.restore} busy={pro.busy} testID="restore-play" />
-        <TextField label="Paid on the website? Payment ID" value={key} onChange={setKey} hint={KEY_HINT} testID="licence-key" maxLength={60} />
+        <TextField label="Have a payment ID?" value={key} onChange={setKey} hint={KEY_HINT} testID="licence-key" maxLength={60} />
         <Button title="Activate payment ID" kind="secondary" onPress={() => pro.activateKey(key)} busy={pro.busy} disabled={!key.trim()} testID="activate-key" />
       </Card>
       ) : null}

@@ -18,6 +18,12 @@ export const TOKEN_REFRESH_SECONDS = 2 * 24 * 3600;
 export const REPORT_UNLOCK_SECONDS = 60 * 60;
 /** Browsers or phones one report unlock may be opened on (e.g. a laptop and a phone). */
 export const REPORT_MAX_ACTIVATIONS = 2;
+/**
+ * A report unlock's hour starts when Pro is first delivered (confirm, Restore Pro or the Play verify), not at payment, so a
+ * slow confirm, a closed tab or a pending Play payment never eats the hour. The first delivery must happen within this
+ * long of the payment; after that the unused payment is refunded on request (or by Google for an unacknowledged Play buy).
+ */
+export const REPORT_DELIVERY_WINDOW_SECONDS = 72 * 3600;
 const PLANS: readonly ProPlan[] = ['pro_report', 'pro_monthly', 'pro_yearly', 'pro_lifetime'];
 export const LICENCE_ENVS: readonly LicenceEnv[] = ['dev', 'staging', 'production'];
 /** `kh` claim: 16 bytes, base64url, no padding. */

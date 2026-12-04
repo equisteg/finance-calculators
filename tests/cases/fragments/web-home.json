@@ -342,7 +342,7 @@
   "Test Type": "Functional",
   "Scenario": "Negative",
   "Test Case Description": "Sections are never left transparent while scrolling (no faded or hidden content)",
-  "REQ / NFR": "REQ-025, NFR-009",
+  "REQ / NFR": "REQ-025, NFR-009, REQ-031",
   "Priority": "P2",
   "Sanity": "N",
   "Regression": "Y",

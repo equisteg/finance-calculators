@@ -1,8 +1,8 @@
 ---
 title: "Finealth — High-Level Design"
 subtitle: "Private financial health check and planner (web + Android)"
-version: "2.0"
-date: "2026-11-10"
+version: "2.1"
+date: "2026-12-04"
 ---
 
 # 1. Purpose and scope
@@ -17,7 +17,7 @@ Finealth is an Equisteg product. Production lives at `https://finealth.teiqtools
 | Free | ₹0 | $0 | Everywhere |
 | Pro report unlock (pay per report) | ₹19 a report | US$0.99 a report | Web (Razorpay order) and Android (Play consumable `pro_report`) |
 
-**Pay per report (4 Dec 2026, REQ-028).** There is no subscription. One payment unlocks every Pro feature for **1 hour from the moment of payment** (`REPORT_UNLOCK_SECONDS`), long enough to fill in, read, print or export the full report. The window is counted from the store's own payment time (Razorpay `created_at`, Play `purchaseTimeMillis`), so sending the key again can never extend it and the Worker stays stateless. One payment opens at most 2 browsers or phones (`REPORT_MAX_ACTIVATIONS`). Pro Yearly, Pro Lifetime and Pro Monthly are **retired**: they are no longer sold, but keys bought earlier keep working until they end (yearly) or for good (lifetime).
+**Pay per report (4 Dec 2026, REQ-028).** There is no subscription. One payment unlocks every Pro feature for **1 hour from the moment Pro is first delivered** (`REPORT_UNLOCK_SECONDS`), long enough to fill in, read, print or export the full report. A slow confirm, a closed tab or a pending Play payment therefore never eats the hour. The start time is written, signed with the licence key, into the store's own record of the payment (Razorpay payment notes `fh_unlocked`, Play `developerPayload` on acknowledge), so sending the key again can never extend it and the Worker stays stateless. The first delivery must happen within 72 hours of paying (`REPORT_DELIVERY_WINDOW_SECONDS`); an unused payment is refunded (Google refunds unacknowledged Play purchases by itself). A website payment opens at most 2 browsers (`REPORT_MAX_ACTIVATIONS`); a Google Play unlock works on the phone that bought it. Pro Yearly, Pro Lifetime and Pro Monthly are **retired**: they are no longer sold, but keys bought earlier keep working until they end (yearly) or for good (lifetime).
 
 Display prices live in `packages/finance-core/src/plan.ts`. Charged prices live in `apps/api/src/config/skus.ts` and Play Console. They must match.
 
@@ -158,9 +158,9 @@ sequenceDiagram
   B->>B: save ids as pending (finealth.pending.v1)
   B->>W: POST /checkout/confirm {ids, signature}
   W->>W: check HMAC signature
-  W->>R: read payment and order, check notes, refunds and the 1-hour window
-  W->>R: count activation in payment notes
-  W-->>B: signed 7-day token + licence key
+  W->>R: read payment and order, check notes, refunds, the start stamp and the 1-hour window
+  W->>R: count activation (and, on first delivery, the signed start stamp) in payment notes
+  W-->>B: signed token (ends 1 hour after first delivery) + payment ID
   B->>B: verify signature with public key, store finealth.pro.v1, unlock Pro, remove ads
 ```
 
@@ -174,7 +174,7 @@ If the tab closes or the network drops after payment, the pending ids are retrie
 - **Report unlocks are never refreshed.** While the hour runs the stored token is trusted offline; when it ends (or the token fails its signature check) the record is deleted and the notice "Your report unlock has ended and was removed from this browser." shows. The Worker refuses a report key whose hour is over with `403 expired`, before counting an activation.
 
 ## 8.4 Android purchases
-`POST /api/v1/play/verify` takes `{ purchaseToken, productId, kind }`, reads the purchase from the Google Play Developer API v3 with a service account, and returns a token. The product on sale is the consumable `pro_report` (`kind: "product"`, `PLAY_REPORT_PRODUCT_ID`): its token ends 1 hour after `purchaseTimeMillis`, and the app consumes the purchase after the token verifies. The retired subscription `pro` (base plans `monthly`, `yearly`) and product `pro_lifetime` are still verified for people who bought them.
+`POST /api/v1/play/verify` takes `{ purchaseToken, productId, kind }`, reads the purchase from the Google Play Developer API v3 with a service account, and returns a token. The product on sale is the consumable `pro_report` (`kind: "product"`, `PLAY_REPORT_PRODUCT_ID`). On its first delivery the Worker **acknowledges the purchase itself, before signing**, writing the signed start stamp into `developerPayload` (a failed acknowledge is a 503 and no token), so a delivered unlock can never be auto-refunded; the token ends 1 hour after that stamp. The app then consumes the purchase so it can be bought again; a delivered unlock whose hour is over is consumed too. A purchase still unacknowledged 72 hours after it was bought is refused and Google refunds it. The retired subscription `pro` (base plans `monthly`, `yearly`) and product `pro_lifetime` are still verified for people who bought them.
 
 # 9. Ads and consent
 - Web ads are Google AdSense only. Publisher `ca-pub-1503863859594756`, listed in `/ads.txt`.
@@ -273,6 +273,8 @@ Each item follows `docs/standards/risks-and-issues.md`: how we tackle it, what w
 | NFR-012 | Load | Licence API p95 < 300 ms, errors < 1 % at 20 rps | k6 `tests/load/load.js` on staging only |
 | NFR-013 | Performance | CLS < 0.1 on the debt planner and home page at 412 px | Robot `Get Layout Shift` |
 | NFR-015 | Compliance | Tax rates carry a last-checked date under 12 months old | `RATES_LAST_CHECKED` = 9 Nov 2026, shown on every tax tool |
+| NFR-016 | Privacy | A report unlock leaves nothing behind: token exp − first delivery ≤ 3,600 s; the ended record is deleted on the device; logs keep only an 8-character key fingerprint | TC-N-PRIV-008, TC-A-LIC-010/011/013, TC-W-PRO-009, TC-M-PRO-018 |
+| NFR-017 | Compliance | The printed report carries 0 site-address strings | TC-N-CMPL-006 / TC-W-LEG-010, TC-M-HLT-003 |
 
 ## 15a. Requirements → design
 Every requirement in `docs/product-brief.md` §4 and where this HLD and the LLD design it. Test cases for each are in `docs/test-cases.md`.
@@ -305,6 +307,11 @@ Every requirement in `docs/product-brief.md` §4 and where this HLD and the LLD 
 | REQ-024 | One header and footer, skip link, stable layout | §5.1, §5.3 | §3.1 |
 | REQ-025 | Home page | §5.2 | §3.2 |
 | REQ-026 | Quick calculators page | §5.2 | §3.2a |
+| REQ-027 | Android app (Expo) | §7 | §7.1 |
+| REQ-028 | Pay per report | §1, §8 | §7, §8, §9 |
+| REQ-029 | No payment data kept, retention policy | §8.1 | §7, §10 |
+| REQ-030 | Print / PDF without the site address | §5.3 | §5 |
+| REQ-031 | Premium motion | §5.3 | §5 |
 
 # 16. QA architecture
 Testing follows the company standard `docs/standards/qa-architecture.md`, adopted from ClearFile on 10 Nov 2026. The main Claude session builds and fixes. Read-only reviewer agents in `.claude/agents/` plan, check and report with a fresh context. No agent edits files.

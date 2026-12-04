@@ -116,22 +116,26 @@ TC-A-LIC-009 Unreadable invoices or a missing signing key answer 503 and never g
     API Error Should Be    ${k}    503    unavailable
     No Upstream Calls    ${k}
 
-TC-A-LIC-010 A report unlock gives a pro_report token that ends 1 hour after the payment, however often the key is sent
+TC-A-LIC-010 A report unlock's hour starts at its first delivery and is never stretched by sending the key again
     [Tags]    sanity    regression    integration    P1
     ${r}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_paid_10_min_ago
     Log API Result    ${r}
     Token Should Be    ${r}    pro_report
-    Token Expiry Should Be About    ${r}    ${50 * 60}
+    Token Expiry Should Be About    ${r}    ${60 * 60}
     ${n}=    Patched Notes    ${r}    /payments/${PAY}
     Should Be Equal    ${n}[fh_activations]    1
-    ${again}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_paid_10_min_ago
+    Should Match Regexp    ${n}[fh_unlocked]    ^\\d{10}\\.[A-Za-z0-9_-]{86}$
+    ${again}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_started_10_min_ago
     Token Expiry Should Be About    ${again}    ${50 * 60}
 
 TC-A-LIC-011 After its hour a report unlock is refused with the report message and nothing is counted
     [Tags]    regression    integration    P1
-    ${r}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_paid_70_min_ago
+    ${r}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_ended
     API Error Should Be    ${r}    403    expired    ${REPORT_ENDED}
     No Patch    ${r}
+    ${u}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_unused_73h
+    API Error Should Be    ${u}    403    expired
+    No Patch    ${u}
     ${t}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}"}    report_no_payment_time
     API Error Should Be    ${t}    400    invalid_key
 
@@ -140,3 +144,13 @@ TC-A-LIC-012 A report unlock opens on at most 2 browsers whatever MAX_ACTIVATION
     ${r}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_at_limit    env={"MAX_ACTIVATIONS": "9"}
     API Error Should Be    ${r}    403    too_many_activations
     No Patch    ${r}
+
+TC-A-LIC-013 A report unlock is logged only by an 8-character fingerprint of the payment ID, never the ID itself
+    [Tags]    regression    integration    P2
+    ${r}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_paid_10_min_ago
+    ${hits}=    Logs Should Contain Event    ${r}    licence_verify
+    FOR    ${line}    IN    @{r}[logs]
+        Should Not Contain    ${line}    ${PAY}
+    END
+    ${ref}=    Evaluate    __import__('json').loads($hits[0])['keyRef']
+    Should Match Regexp    ${ref}    ^[0-9a-f]{8}$

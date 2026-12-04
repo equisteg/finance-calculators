@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Animated, Easing } from 'react-native';
 
 /**
@@ -6,20 +6,28 @@ import { AccessibilityInfo, Animated, Easing } from 'react-native';
  * value pulses once. Transform only: nothing is ever transparent, so screen readers, Maestro flows and screenshots
  * always see the content. Everything is off when the phone's "Remove animations" setting is on.
  */
+// One shared reading of the setting for the whole app: queried once at start-up and kept current by one listener, so
+// screens with many cards do not each open their own native query. Unknown (the first moment) counts as "reduce", so
+// nobody who turned animations off ever sees a frame of motion.
+let reduceMotion: boolean | null = null;
+const listeners = new Set<() => void>();
+const setReduceMotion = (v: boolean) => {
+  reduceMotion = v;
+  listeners.forEach((l) => l());
+};
+AccessibilityInfo.isReduceMotionEnabled?.()
+  .then(setReduceMotion)
+  .catch(() => setReduceMotion(false));
+AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduceMotion);
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+
 export function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((v) => alive && setReduce(v))
-      .catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
+  return useSyncExternalStore(subscribe, () => reduceMotion ?? true);
 }
 
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);

@@ -1,7 +1,9 @@
 /**
  * Decisions about Google Play purchases, kept free of React Native so they can be unit tested.
  * The rule they protect: a purchase is acknowledged only after the server-signed token verifies (lib/pro.ts),
- * so Google refunds anything that never verifies.
+ * so Google refunds anything that never verifies. A report unlock (consumable) is consumed after it verifies, so it can be
+ * bought again; since 4 Dec 2026 the server acknowledges it itself before signing (apps/api play.ts), so a delivered
+ * unlock is never auto-refunded.
  */
 import type { ActivateResult, PlaySource, ProSource, ProStatus } from './pro';
 
@@ -18,6 +20,8 @@ export interface PurchaseDeps<P extends PurchaseLike> {
   activate: (source: ProSource) => Promise<ActivateResult>;
   /** Returns false when Google did not take the acknowledgement (retried on the next sync). */
   acknowledge: (p: P) => Promise<boolean>;
+  /** True for the consumable report unlock (finishTransaction consumes it); retired products are only acknowledged. */
+  consumable?: (p: P) => boolean;
 }
 
 export type HandleResult = { ours: false } | { ours: true; result: ActivateResult; acknowledged: boolean };
@@ -26,9 +30,16 @@ export type HandleResult = { ours: false } | { ours: true; result: ActivateResul
 export async function handlePurchase<P extends PurchaseLike>(p: P, deps: PurchaseDeps<P>): Promise<HandleResult> {
   const source = deps.toSource(p);
   if (!source) return { ours: false };
+  const consume = deps.consumable?.(p) ?? false;
   const result = await deps.activate(source);
-  if (!result.ok) return { ours: true, result, acknowledged: false };
-  const acknowledged = p.isAcknowledgedAndroid ? true : await deps.acknowledge(p);
+  if (!result.ok) {
+    // A report unlock the server already acknowledged (= delivered) whose hour is over: consume it, or Play would refuse
+    // the next "Unlock my report" as already owned. An unacknowledged one is never consumed: Google refunds it.
+    if (consume && p.isAcknowledgedAndroid && result.code === 'expired') return { ours: true, result, acknowledged: await deps.acknowledge(p) };
+    return { ours: true, result, acknowledged: false };
+  }
+  // Retired products already acknowledged need nothing more; a report unlock is always consumed after it verifies.
+  const acknowledged = p.isAcknowledgedAndroid && !consume ? true : await deps.acknowledge(p);
   return { ours: true, result, acknowledged };
 }
 
@@ -38,9 +49,13 @@ export async function handlePurchase<P extends PurchaseLike>(p: P, deps: Purchas
  * - every one, when this phone has no Pro now (a subscription that came back from hold, a reinstall).
  * Play lists only active subscriptions and owned products, so a lapsed one is not checked again and again.
  */
-export function purchasesToSync<P extends PurchaseLike>(owned: P[], status: ProStatus): P[] {
-  return status.state === 'pro' ? owned.filter((p) => !p.isAcknowledgedAndroid) : owned;
+export function purchasesToSync<P extends PurchaseLike>(owned: P[], status: ProStatus, consumable: (p: P) => boolean = () => false): P[] {
+  // A report unlock still listed as owned has not been consumed yet: always finish it.
+  return status.state === 'pro' ? owned.filter((p) => !p.isAcknowledgedAndroid || consumable(p)) : owned;
 }
+
+/** How a verified purchase is finished with Google: the report unlock is consumed, retired products only acknowledged. */
+export const finishKind = (productId: string, reportProductId: string): 'consume' | 'acknowledge' => (productId === reportProductId ? 'consume' : 'acknowledge');
 
 /** What "Restore purchases" tells the buyer: the real reason, not "nothing found", when we found one of ours. */
 export function restoreMessage(results: HandleResult[]): string {

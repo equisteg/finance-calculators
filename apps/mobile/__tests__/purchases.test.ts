@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { adsAllowedFor, handlePurchase, pickBaseOffer, purchasesToSync, restoreMessage, type PurchaseDeps, type PurchaseLike } from '../src/lib/purchases';
+import { adsAllowedFor, finishKind, handlePurchase, pickBaseOffer, purchasesToSync, restoreMessage, type PurchaseDeps, type PurchaseLike } from '../src/lib/purchases';
 import type { ActivateResult, PlaySource, ProStatus } from '../src/lib/pro';
 
 const claims = { v: 1 as const, plan: 'pro_yearly' as const, src: 'play' as const, iat: 1, exp: 2, env: 'staging' as const };
@@ -84,5 +84,42 @@ describe('Play offer choice', () => {
     expect(pickBaseOffer(offers, 'yearly')?.offerTokenAndroid).toBe('base');
     expect(pickBaseOffer(offers, 'monthly')?.offerTokenAndroid).toBe('m');
     expect(pickBaseOffer([offers[0]], 'yearly')).toBeUndefined();
+  });
+});
+
+// TC-M-PRO-018 / TC-M-PRO-012: the report unlock is consumed (so it can be bought again); retired products are only acknowledged.
+describe('report unlock (consumable pro_report)', () => {
+  const report = (over: Partial<PurchaseLike> = {}) => buy({ productId: 'pro_report', ...over });
+  const reportSource = (p: PurchaseLike): PlaySource | null =>
+    p.productId === 'pro_report' ? { src: 'play', kind: 'product', productId: 'pro_report', purchaseToken: String(p.purchaseToken) } : toSource(p);
+  const deps = (result: ActivateResult) => ({ toSource: reportSource, activate: vi.fn(async () => result), acknowledge: vi.fn(async () => true), consumable: (p: PurchaseLike) => p.productId === 'pro_report' });
+
+  it('finishKind: pro_report is consumed, pro and pro_lifetime only acknowledged', () => {
+    expect(finishKind('pro_report', 'pro_report')).toBe('consume');
+    expect(finishKind('pro', 'pro_report')).toBe('acknowledge');
+    expect(finishKind('pro_lifetime', 'pro_report')).toBe('acknowledge');
+  });
+
+  it('consumes after verification even when the server already acknowledged it', async () => {
+    const d = deps(OK);
+    expect(await handlePurchase(report({ isAcknowledgedAndroid: true }), d)).toMatchObject({ ours: true, acknowledged: true });
+    expect(d.acknowledge).toHaveBeenCalledOnce();
+  });
+
+  it('never consumes an unverified, unacknowledged report (Google refunds it)', async () => {
+    const d = deps({ ok: false, message: 'no', code: 'expired' });
+    expect(await handlePurchase(report(), d)).toMatchObject({ acknowledged: false });
+    expect(d.acknowledge).not.toHaveBeenCalled();
+  });
+
+  it('consumes a delivered report whose hour is over, so the next unlock can be bought', async () => {
+    const d = deps({ ok: false, message: 'ended', code: 'expired' });
+    expect(await handlePurchase(report({ isAcknowledgedAndroid: true }), d)).toMatchObject({ acknowledged: true });
+    expect(d.acknowledge).toHaveBeenCalledOnce();
+  });
+
+  it('a report still owned is synced even while Pro is on', () => {
+    const owned = [report({ isAcknowledgedAndroid: true }), buy({ isAcknowledgedAndroid: true })];
+    expect(purchasesToSync(owned, PRO, (p) => p.productId === 'pro_report')).toEqual([owned[0]]);
   });
 });

@@ -968,7 +968,7 @@
  {
   "TC ID": "TC-N-PRIV-008",
   "Feature": "Privacy",
-  "Platform": "Web",
+  "Platform": "API",
   "Test Type": "Non-functional",
   "Scenario": "Privacy",
   "Test Case Description": "A report unlock leaves nothing behind: tokens never outlive payment time + 1 hour, and the device deletes the ended record",
@@ -989,7 +989,7 @@
  {
   "TC ID": "TC-N-CMPL-006",
   "Feature": "Compliance",
-  "Platform": "Android",
+  "Platform": "Web",
   "Test Type": "Non-functional",
   "Scenario": "Compliance",
   "Test Case Description": "The printed health report carries no site address",
@@ -1002,9 +1002,9 @@
   "Test Data": "—",
   "Steps": "1. Run TC-W-LEG-010 (print media, @page margin, visible text)",
   "Expected Result": "1. 0 occurrences of the site host, \"http\" or \"www.\"; @page margin 0px",
-  "Automatable": "N",
+  "Automatable": "Y",
   "Automation Script": "tests/automation/web/legal/legal.robot :: TC-W-LEG-010",
-  "Status": "Retired",
+  "Status": "Not run",
   "Remarks / old TC ID": "New case (4 Dec 2026)"
  }
 ]

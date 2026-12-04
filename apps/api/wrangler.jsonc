@@ -41,7 +41,7 @@
         // Browsers per licence key (counter kept in Razorpay payment notes, fh_activations).
         "MAX_ACTIVATIONS": "5",
         "PLAY_PACKAGE_NAME": "com.tezech.finealth",
-        // Subscription `pro` with base plans `monthly` and `yearly`; one-time product `pro_lifetime`.
+        // On sale: consumable `pro_report` (pay per report). Retired, still verified: subscription `pro` (monthly, yearly), `pro_lifetime`.
         "PLAY_SUBSCRIPTION_ID": "pro",
         "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime",
         "PLAY_REPORT_PRODUCT_ID": "pro_report"

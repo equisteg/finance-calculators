@@ -59,15 +59,16 @@ const TOKEN_RE = /^[A-Za-z0-9._:-]{10,4096}$/;
 const PRODUCT_RE = /^[a-z0-9._]{1,150}$/;
 /** Clock more than an hour behind the last time seen → do not trust it; refresh online. */
 const ROLLBACK_SLACK = 3600;
+const REPORT_ROLLBACK_SLACK = 60;
 
-export const KEY_HINT = 'Paste the payment ID (pay_…) from your Razorpay receipt (or the sub_… ID of an older yearly plan).';
+export const KEY_HINT = 'Paste the payment ID from your receipt. It starts with pay_ (or sub_ for an older yearly plan).';
 export const normaliseKey = (k: string) => k.trim().replace(/\s+/g, '');
 export const isPlausibleKey = (k: string) => KEY_RE.test(normaliseKey(k));
 
 const MESSAGES: Record<ApiErrorCode, string> = {
   invalid_key: 'That purchase was not recognised. Check the ID, or use Restore purchases for a Google Play purchase.',
   refunded: 'This purchase was refunded, so Pro is no longer active on this phone.',
-  expired: 'This Pro purchase has ended. Unlock a report again whenever you need one.',
+  expired: 'This Pro purchase has ended. Unlock a report again whenever you need one. If you paid but never got your hour, Google Play refunds it automatically.',
   too_many_activations: 'This licence key has been activated on too many devices. Contact support to reset it.',
   pending: 'This payment is still processing. Please try again in a few minutes.',
   rate_limited: 'Too many attempts. Please wait a minute and try again.',
@@ -195,7 +196,9 @@ export async function resolvePro(deps: ProDeps): Promise<ProStatus> {
   if (!stored) return { state: 'free' };
   const now = deps.now ?? nowSeconds();
   const verified = check(stored.token, deps, now);
-  const rolledBack = (stored.lastSeen !== undefined && now < stored.lastSeen - ROLLBACK_SLACK) || (!!verified && now < verified.iat - 300);
+  // A report unlock lasts only an hour, so its clock check is tighter (RSK-001): a minute back is enough to stop it.
+  const slack = stored.plan === 'pro_report' ? REPORT_ROLLBACK_SLACK : ROLLBACK_SLACK;
+  const rolledBack = (stored.lastSeen !== undefined && now < stored.lastSeen - slack) || (!!verified && now < verified.iat - 300);
   const claims = rolledBack ? null : verified;
   const lastSeen = Math.max(now, stored.lastSeen ?? 0);
   // A report unlock cannot be extended: Pro while its token is valid, never refreshed, deleted once it has ended.

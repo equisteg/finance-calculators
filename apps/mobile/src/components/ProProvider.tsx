@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import type { ProPlan } from '@finealth/shared-types';
 import type { Purchase } from 'expo-iap';
-import { acknowledge, buy as playBuy, isOursPending, listen, owned, toSource } from '@/lib/billing';
+import { acknowledge, buy as playBuy, isOursPending, isReport, listen, owned, toSource } from '@/lib/billing';
 import { config } from '@/lib/config';
 import { activate, clearStoredPro, resolvePro, type AsyncKV, type ProDeps, type ProSource, type ProStatus } from '@/lib/pro';
 import { adsAllowedFor, handlePurchase as handle, purchasesToSync, restoreMessage, type HandleResult, type PurchaseDeps } from '@/lib/purchases';
@@ -18,7 +18,7 @@ const deps = (): ProDeps => ({ kv, publicKey: config.licencePublicKey, apiBase: 
 const RETRY_MS = 60_000;
 /** Quiet purchase sync on return to the app, at most this often. */
 const SYNC_EVERY_MS = 5 * 60_000;
-const purchaseDeps: PurchaseDeps<Purchase> = { toSource, activate: (src) => activate(deps(), src), acknowledge };
+const purchaseDeps: PurchaseDeps<Purchase> = { toSource, activate: (src) => activate(deps(), src), acknowledge, consumable: isReport };
 /** False in a build without the licence public key: buying would charge and never unlock, so Buy is hidden. */
 export const PRO_AVAILABLE = !!config.licencePublicKey;
 
@@ -56,7 +56,10 @@ export function ProProvider({ children }: { children: ReactNode }) {
     queue.current = run.catch(() => undefined);
     return run;
   }, []);
+  /** Pro ended while the app was open (a report unlock's hour): no ads appear mid-task; they wait for the next start. */
+  const [endedInSession, setEndedInSession] = useState(false);
   const show = useCallback((s: ProStatus) => {
+    if (statusRef.current.state === 'pro' && s.state !== 'pro') setEndedInSession(true);
     statusRef.current = s;
     setStatus(s);
   }, []);
@@ -107,7 +110,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     async (force = false) => {
       if (!PRO_AVAILABLE || (!force && Date.now() - lastSync.current < SYNC_EVERY_MS)) return;
       lastSync.current = Date.now();
-      const list = purchasesToSync(await owned(), statusRef.current);
+      const list = purchasesToSync(await owned(), statusRef.current, isReport);
       for (const p of list) {
         const r = await handlePurchase(p, true);
         if (r.ours && r.result.ok) break;
@@ -147,7 +150,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       isPro: status.state === 'pro',
-      adsAllowed: adsAllowedFor(status),
+      adsAllowed: adsAllowedFor(status) && !endedInSession,
       busy,
       available: PRO_AVAILABLE,
       message,
@@ -204,7 +207,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
         show({ state: 'free' });
       },
     }),
-    [status, busy, message, handlePurchase, serial, show]
+    [status, busy, message, handlePurchase, serial, show, endedInSession]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

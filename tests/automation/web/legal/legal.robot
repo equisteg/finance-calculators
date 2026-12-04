@@ -138,7 +138,7 @@ TC-W-LEG-009 Privacy states the retention policy; Terms and Refund describe pay 
     Main Text Should Contain    How long we keep things
     ${items}=    Get Element Count    css=[data-testid="retention-policy"] li
     Should Be Equal As Integers    ${items}    5
-    Element Should Contain    css=[data-testid="retention-policy"]    deleted from your browser automatically
+    Element Should Contain    css=[data-testid="retention-policy"]    When the hour is over they are deleted automatically
     Element Should Contain    css=[data-testid="retention-policy"]    No database, no payment records, no account.
     Element Should Contain    css=[data-testid="retention-policy"]    for at most 3 days
     Main Text Should Contain    we keep no payment details of our own

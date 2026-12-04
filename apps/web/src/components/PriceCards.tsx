@@ -50,7 +50,7 @@ function CheckoutOutcome({ result }: { result: CheckoutResult }) {
       <div ref={ref} tabIndex={-1} className="notice notice-ok mb-6 grid gap-3" role="status" data-testid="checkout-success">
         <p className="m-0 font-semibold">Your report is unlocked. Ads are gone and every Pro feature is open in this browser for the next hour.</p>
         <p className="m-0">
-          Your licence key:{' '}
+          Your payment ID:{' '}
           <code className="font-mono break-all select-all" data-testid="licence-key-display">
             {result.key}
           </code>{' '}
@@ -236,12 +236,12 @@ export function PriceCards() {
             ? [
                 ['Indian money-tracker apps', '₹149 a month', 'about ₹1,800 a year'],
                 ['Indian investing-app premium', '₹499 a year', 'single feature set'],
-                ['Finealth Pro', `${price} a report`, 'only when you need one'],
+                ['Finealth Pro', `${price} a report (1 hour of Pro)`, 'only when you need one'],
               ]
             : [
                 ['Leading budgeting apps', 'US$95-110 a year', 'billed yearly'],
                 ['Monthly budgeting plans', 'US$6.99-14.99 a month', 'billed monthly'],
-                ['Finealth Pro', `${price} a report`, 'only when you need one'],
+                ['Finealth Pro', `${price} a report (1 hour of Pro)`, 'only when you need one'],
               ]
           ).map(([what, amount, note], i, all) => (
             <div key={what} className="stat">

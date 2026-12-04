@@ -39,7 +39,7 @@ export function ActivatePro() {
           </div>
         </dl>
         <p className="mt-4 text-sub text-[0.95rem]">
-          The unlock ends by itself an hour after you paid. Then the payment ID and Pro token are deleted from this browser. Nothing is kept on our server.
+          The unlock ends by itself an hour after it opened. Then the payment ID and Pro token are deleted from this browser. Nothing is kept on our server.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/health-check/" className="btn btn-primary">

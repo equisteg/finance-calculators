@@ -1,5 +1,5 @@
 import type { LicenceClaims, LicenceEnv, ProPlan } from '@finealth/shared-types';
-import { b64urlDecode, LICENCE_ENVS, nowSeconds, signLicence, TOKEN_TTL_SECONDS } from '../../../../packages/finance-core/src/licence.ts';
+import { b64urlDecode, b64urlEncode, LICENCE_ENVS, nowSeconds, signLicence, TOKEN_TTL_SECONDS } from '../../../../packages/finance-core/src/licence.ts';
 import type { Env } from '../env.ts';
 import { HttpError, unavailable } from './http.ts';
 
@@ -68,6 +68,31 @@ export async function issueToken(env: Env, signer: CryptoKey, plan: ProPlan, src
   }
   const claims: LicenceClaims = { v: 1, plan, src, iat: now, exp, ...(opts.kh ? { kh: opts.kh } : {}), env: envName(env) };
   return signLicence(claims, signer);
+}
+
+/**
+ * Unlock stamp: `<seconds>.<Ed25519 signature over "fh-unlock:<purchase id>:<seconds>">`, written to the store's own
+ * record (Razorpay payment notes, Play developerPayload) the first time a report unlock is delivered. Signed so a buyer
+ * who can write those fields (Razorpay Checkout lets the browser set payment notes) cannot move the start of the hour.
+ */
+const stampText = (id: string, at: number) => new TextEncoder().encode(`fh-unlock:${id}:${at}`);
+export async function makeUnlockStamp(signer: CryptoKey, id: string, at: number): Promise<string> {
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, signer, stampText(id, at)));
+  return `${at}.${b64urlEncode(sig)}`;
+}
+/** The stamped start time, or null when the stamp is missing, malformed or not signed by our key. */
+export async function readUnlockStamp(env: Env, id: string, stamp: unknown): Promise<number | null> {
+  if (typeof stamp !== 'string' || stamp.length > 200) return null;
+  const m = /^(\d{9,11})\.([A-Za-z0-9_-]{80,90})$/.exec(stamp);
+  if (!m) return null;
+  const verifier = await loadVerifier(env);
+  if (!verifier) return null;
+  const at = Number(m[1]);
+  try {
+    return (await crypto.subtle.verify({ name: 'Ed25519' }, verifier, b64urlDecode(m[2] ?? ''), stampText(id, at))) ? at : null;
+  } catch {
+    return null;
+  }
 }
 
 export { nowSeconds, TOKEN_TTL_SECONDS };

@@ -39,7 +39,8 @@ export interface PlanPrice {
 
 /**
  * Pay per report (founder decision 4 Dec 2026): no subscriptions, nothing to cancel, no payment details kept by us.
- * One payment unlocks every Pro feature for an hour (REPORT_UNLOCK_SECONDS) on up to REPORT_MAX_ACTIVATIONS devices.
+ * One payment unlocks every Pro feature for an hour (REPORT_UNLOCK_SECONDS) from its first delivery: on the web in up to
+ * REPORT_MAX_ACTIVATIONS browsers, on Android on the phone that bought it.
  * Same price on the web (Razorpay order) and Android (Google Play consumable `pro_report`).
  */
 export const REPORT_PRICE: PlanPrice = { plan: 'pro_report', label: 'Report unlock', inr: '₹19', intl: 'US$0.99', note: 'one payment · every Pro feature for 1 hour' };

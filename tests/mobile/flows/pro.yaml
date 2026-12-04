@@ -16,6 +16,8 @@ tags: [android, regression]
     element:
       id: plan-pro_report
 - assertVisible: '.*1 hour.*'
+- assertVisible:
+    id: price-pro_report
 - scrollUntilVisible:
     element:
       id: licence-key

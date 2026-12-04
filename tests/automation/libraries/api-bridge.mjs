@@ -82,6 +82,16 @@ const life = (p = {}, o = {}) => ({ [`GET /payments/${PAY}`]: payment(p), [`GET 
 /** Pay per report: a ₹19 report-unlock payment made `ago` seconds ago, against its own pro_report order. */
 const report = (ago, p = {}, o = {}) =>
   life({ amount: 1900, created_at: now() - ago, notes: [], ...p }, { amount: 1900, notes: { product: 'finealth', plan: 'pro_report' }, ...o });
+/** The signed start stamp the Worker writes on a report unlock's first delivery (same format as lib/signing.ts). */
+const stamp = async (id, at) => {
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, kp.privateKey, new TextEncoder().encode(`fh-unlock:${id}:${at}`)));
+  return `${at}.${b64urlEncode(sig)}`;
+};
+const PLAY_TOKEN = 'abcdefghijkl.AO-J1Oxyz_purchase-token-1234567890'; // play.robot ${PTOKEN}
+const playStampId = `play:${[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(PLAY_TOKEN)))].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+const started10 = await stamp(PAY, now() - 600);
+const ended = await stamp(PAY, now() - 3601);
+const playStarted61 = await stamp(playStampId, now() - 3660);
 const subscription = (o = {}) => ({ id: SUB, entity: 'subscription', status: 'active', plan_id: PLAN_INR, current_end: now() + 300 * DAY, ended_at: null, notes: { product: 'finealth', plan: 'pro_yearly' }, ...o });
 const subPayment = (o = {}) => payment({ id: FIRST_PAY, amount: 19900, order_id: null, invoice_id: 'inv_First1234567', notes: [], ...o });
 const subRoutes = (s = {}, p = {}) => ({
@@ -100,11 +110,13 @@ const SCENARIOS = {
   sub_created: { rz: { 'POST /subscriptions': { id: SUB, status: 'created' } } },
   lifetime_captured: { rz: { ...life(), 'POST /orders': { id: ORDER } } },
   report_paid_10_min_ago: { rz: report(600) },
-  report_paid_70_min_ago: { rz: report(70 * 60) },
-  report_at_limit: { rz: report(600, { notes: { fh_activations: '2' } }) },
+  report_started_10_min_ago: { rz: report(2 * 3600, { notes: { fh_activations: '1', fh_unlocked: started10 } }) },
+  report_ended: { rz: report(3 * 3600, { notes: { fh_activations: '1', fh_unlocked: ended } }) },
+  report_unused_73h: { rz: report(73 * 3600) },
+  report_at_limit: { rz: report(600, { notes: { fh_activations: '2', fh_unlocked: started10 } }) },
   report_no_payment_time: { rz: report(600, { created_at: undefined }) },
-  play_report: { play: [{ purchaseState: 0, consumptionState: 1, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 20 * 60 * 1000) }] },
-  play_report_ended: { play: [{ purchaseState: 0, consumptionState: 1, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 2 * 3600 * 1000) }] },
+  play_report: { play: [{ purchaseState: 0, acknowledgementState: 0, consumptionState: 0, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 20 * 60 * 1000) }] },
+  play_report_ended: { play: [{ purchaseState: 0, acknowledgementState: 1, consumptionState: 1, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 2 * 3600 * 1000), developerPayload: playStarted61 }] },
   lifetime_usd: { rz: life({ amount: 1999, currency: 'USD' }, { amount: 1999, currency: 'USD' }) },
   lifetime_old_price: { rz: life({ amount: 79900, notes: [] }, { amount: 79900 }) },
   lifetime_notes4: { rz: life({ notes: { product: 'finealth', plan: 'pro_lifetime', fh_activations: '4' } }) },

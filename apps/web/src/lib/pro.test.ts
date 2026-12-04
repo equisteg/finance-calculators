@@ -309,3 +309,15 @@ describe('Razorpay licence ids', () => {
     expect(kv.data[PRO_KEY]).toBeUndefined();
   });
 });
+
+// TC-W-PRO-009 (unit twin): the report timer warns in the last 5 minutes only.
+describe('report timer', () => {
+  it('is quiet until 5 minutes are left, then counts whole minutes down to 1', async () => {
+    const { reportMinutesLeft } = await import('./pro');
+    expect(reportMinutesLeft(10_000, 10_000 - 301)).toBeNull();
+    expect(reportMinutesLeft(10_000, 10_000 - 300)).toBe(5);
+    expect(reportMinutesLeft(10_000, 10_000 - 61)).toBe(2);
+    expect(reportMinutesLeft(10_000, 10_000 - 1)).toBe(1);
+    expect(reportMinutesLeft(10_000, 10_000 + 5)).toBe(1);
+  });
+});

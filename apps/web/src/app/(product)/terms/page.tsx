@@ -54,7 +54,7 @@ export default function Page() {
 
       <h2>4. Finealth Pro</h2>
       <ul>
-        <li>Pro is sold pay per report: each payment is a one-time report unlock that opens every Pro feature for one hour from the time of payment, on up to 2 browsers or devices, and then ends by itself. There is no subscription or renewal.</li>
+        <li>Pro is sold pay per report: each payment is a one-time report unlock that opens every Pro feature for one hour from the moment it is first opened, and then ends by itself. There is no subscription or renewal. A website unlock can be opened in up to 2 browsers during its hour; a Google Play unlock works on the phone it was bought on. An unlock must be opened within 72 hours of paying; an unused payment is refunded (see the Refund &amp; cancellation policy).</li>
         <li>Pro Yearly, Pro Lifetime and Pro Monthly are no longer sold. Purchases of them made before 4 December 2026 keep working on their original terms until they end.</li>
         <li>Prices are shown before you pay. Indian prices include GST. Before paying on the web you confirm that you have read these terms.</li>
         <li>Pro is tied to the payment ID on your receipt, not to an account. We keep no payment details; Razorpay or Google Play is the record of your payment.</li>
