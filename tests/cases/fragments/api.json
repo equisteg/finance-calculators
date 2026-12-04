@@ -816,7 +816,7 @@
   "Automatable": "Y",
   "Automation Script": "tests/automation/api/licence/licence.robot :: TC-A-LIC-011",
   "Status": "Not run",
-  "Remarks / old TC ID": "New case (pay per report, 4 Dec 2026); unit twin TC-A-016"
+  "Remarks / old TC ID": "New case (pay per report, 4 Dec 2026); unit twin TC-A-016; unit twins apps/api/test/api.test.ts (stamp that does not check out → 403; refresh writes the stamp; repeated confirm and refresh do not move the hour)"
  },
  {
   "TC ID": "TC-A-LIC-012",

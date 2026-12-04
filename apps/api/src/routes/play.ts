@@ -151,9 +151,15 @@ play.post('/verify', async (c) => {
     let storeExpiry: number;
     if (started !== null && started >= bought - 300 && started <= now + 300) {
       storeExpiry = started + REPORT_UNLOCK_SECONDS;
+    } else if (p.developerPayload) {
+      // A payload is there but is not a valid stamp of ours for this purchase: already delivered, never a fresh hour.
+      log('expired', { state: 'report_stamp_unreadable' });
+      throw new HttpError(403, 'expired', 'This report unlock has ended. Unlock again to see the full report.');
     } else if (p.acknowledgementState === 1) {
-      // Acknowledged without our stamp (an older app version): the hour ran from the purchase time.
-      storeExpiry = bought + REPORT_UNLOCK_SECONDS;
+      // Acknowledged but Google returned no stamp: we cannot tell when the hour started. Never guess (a guess could end a
+      // paid hour early and the app would then consume it): answer 503 and log it for the watchdog. RSK-029.
+      log('ack_without_stamp');
+      throw unavailable();
     } else {
       // Never delivered: the hour starts now — but only if the acknowledgement (with the stamp) is saved first.
       if (now > bought + REPORT_DELIVERY_WINDOW_SECONDS) {

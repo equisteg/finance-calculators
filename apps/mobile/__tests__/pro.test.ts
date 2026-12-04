@@ -175,3 +175,12 @@ describe('pay per report (TC-M-PRO-018)', () => {
     expect(s.calls).toHaveLength(1);
   });
 });
+
+// TC-M-PRO-018: the app warns in the last 5 minutes of a report unlock (same shared rule as the website).
+describe('report timer rule', () => {
+  it('warns only in the last 5 minutes', async () => {
+    const { reportEndingSoon } = await import('@finealth/finance-core');
+    expect(reportEndingSoon(5_000, 5_000 - 301)).toBe(false);
+    expect(reportEndingSoon(5_000, 5_000 - 300)).toBe(true);
+  });
+});

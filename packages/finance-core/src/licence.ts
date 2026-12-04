@@ -24,6 +24,10 @@ export const REPORT_MAX_ACTIVATIONS = 2;
  * long of the payment; after that the unused payment is refunded on request (or by Google for an unacknowledged Play buy).
  */
 export const REPORT_DELIVERY_WINDOW_SECONDS = 72 * 3600;
+/** Web and app warn this long before a report unlock ends, so the buyer can print or export first. */
+export const REPORT_WARN_SECONDS = 5 * 60;
+/** True in the last REPORT_WARN_SECONDS of a report unlock (and after it, until the app notices it ended). */
+export const reportEndingSoon = (exp: number, now: number): boolean => exp - now <= REPORT_WARN_SECONDS;
 const PLANS: readonly ProPlan[] = ['pro_report', 'pro_monthly', 'pro_yearly', 'pro_lifetime'];
 export const LICENCE_ENVS: readonly LicenceEnv[] = ['dev', 'staging', 'production'];
 /** `kh` claim: 16 bytes, base64url, no padding. */

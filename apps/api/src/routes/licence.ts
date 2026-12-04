@@ -259,13 +259,19 @@ export async function resolveRazorpayKey(env: Env, cfg: RazorpayConfig, key: str
   if (plan === 'pro_report') {
     if (typeof p.created_at !== 'number' || !Number.isInteger(p.created_at) || p.created_at <= 0) throw notOurs('no_payment_time');
     const now = nowSeconds();
-    const started = await readUnlockStamp(env, key, notesOf(p.notes).fh_unlocked);
+    const raw = notesOf(p.notes).fh_unlocked;
+    const started = await readUnlockStamp(env, key, raw);
     if (started !== null && started >= p.created_at - 300 && started <= now + 300) {
       storeExpiry = started + REPORT_UNLOCK_SECONDS;
       if (storeExpiry <= now) {
         log('expired', { status: 'report_ended' });
         throw reportEnded();
       }
+    } else if (raw !== undefined && raw !== null && raw !== '') {
+      // A start stamp is there but does not check out (another key, out of range, edited): treat the unlock as already
+      // delivered. Fail closed — a payer who edits these notes only locks themselves out.
+      log('expired', { status: 'report_stamp_unreadable' });
+      throw reportEnded();
     } else {
       if (now > p.created_at + REPORT_DELIVERY_WINDOW_SECONDS) {
         log('expired', { status: 'report_unused' });

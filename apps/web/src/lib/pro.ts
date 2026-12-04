@@ -19,13 +19,6 @@ import { envMatches, importVerifyKey, nowSeconds, TOKEN_REFRESH_SECONDS, verifyL
 export type WebPlan = 'pro_report' | 'pro_yearly' | 'pro_lifetime';
 export const WEB_PLANS: WebPlan[] = ['pro_report', 'pro_yearly', 'pro_lifetime'];
 /** Shown once when an ended report unlock is removed from this browser. */
-/** Warn this long before a report unlock ends (ReportTimer in components/ProProvider.tsx). */
-export const REPORT_WARN_SECONDS = 5 * 60;
-/** What the report timer says: null outside the last 5 minutes, else the minutes left (at least 1). */
-export const reportMinutesLeft = (exp: number, now: number): number | null => {
-  const left = exp - now;
-  return left > REPORT_WARN_SECONDS ? null : Math.max(1, Math.ceil(left / 60));
-};
 export const REPORT_ENDED_NOTICE = 'Your report unlock has ended and was removed from this browser.';
 
 export interface StoredPro {

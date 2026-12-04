@@ -6,6 +6,7 @@ import { radius, space, TOUCH, usePalette } from '@/theme';
 import { config } from '@/lib/config';
 import { clampInput, parseInput } from '@/lib/input';
 import { AdBanner } from './AdBanner';
+import { ReportTimer } from './ProProvider';
 import { useEntrance, useGlide, usePressScale, usePulse } from './motion';
 
 export type Tone = 'ok' | 'warn' | 'bad';
@@ -32,6 +33,7 @@ export function Screen(props: { title: string; intro?: string; children: ReactNo
         </Text>
         {props.intro ? <Text style={{ color: p.muted, fontSize: 15, lineHeight: 22 }}>{props.intro}</Text> : null}
       </View>
+      <ReportTimer colors={p} />
       {props.children}
       {props.disclaimer !== false && <Disclaimer />}
       {props.ad !== false && <AdBanner />}

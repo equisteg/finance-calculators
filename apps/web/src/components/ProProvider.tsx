@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { config } from '@/lib/config';
 import { loadRazorpayScript, pendingLicenceId, readPending, retryPendingConfirm, startCheckout, type CheckoutResult, type Currency } from '@/lib/checkout';
-import { activatePro, clearStoredPro, readStoredPro, reportMinutesLeft, resolvePro, UNCONFIRMED_MESSAGE, type KV, type ProStatus, type WebPlan } from '@/lib/pro';
+import { reportEndingSoon } from '@finealth/finance-core';
+import { activatePro, clearStoredPro, readStoredPro, resolvePro, UNCONFIRMED_MESSAGE, type KV, type ProStatus, type WebPlan } from '@/lib/pro';
 
 interface ProContext {
   status: ProStatus;
@@ -188,12 +189,11 @@ export function ReportTimer() {
     return () => clearInterval(t);
   }, [exp]);
   if (exp === null) return null;
-  const mins = reportMinutesLeft(exp, now);
   return (
     <div className="wrap no-print mt-4" role="status" data-testid="report-timer">
-      {mins !== null ? (
+      {reportEndingSoon(exp, now) ? (
         <p className="notice notice-warn m-0 text-sm" data-testid="report-ending">
-          Your report unlock ends at {clock(exp)}: about {mins} min left. Print or export your report now.
+          Your report unlock ends at {clock(exp)}. Print or export your report now.
         </p>
       ) : (
         <p className="m-0 text-sm text-sub">

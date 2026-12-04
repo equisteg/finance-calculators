@@ -80,13 +80,17 @@ export async function makeUnlockStamp(signer: CryptoKey, id: string, at: number)
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, signer, stampText(id, at)));
   return `${at}.${b64urlEncode(sig)}`;
 }
-/** The stamped start time, or null when the stamp is missing, malformed or not signed by our key. */
+/**
+ * The stamped start time, or null when the stamp is malformed or not signed by our key. Callers treat a PRESENT stamp
+ * that does not verify as "already delivered" (never a fresh hour). Throws 503 when our own key cannot check it (fail
+ * closed: a missing verifier must never restart an hour).
+ */
 export async function readUnlockStamp(env: Env, id: string, stamp: unknown): Promise<number | null> {
   if (typeof stamp !== 'string' || stamp.length > 200) return null;
   const m = /^(\d{9,11})\.([A-Za-z0-9_-]{80,90})$/.exec(stamp);
   if (!m) return null;
   const verifier = await loadVerifier(env);
-  if (!verifier) return null;
+  if (!verifier) throw unavailable();
   const at = Number(m[1]);
   try {
     return (await crypto.subtle.verify({ name: 'Ed25519' }, verifier, b64urlDecode(m[2] ?? ''), stampText(id, at))) ? at : null;

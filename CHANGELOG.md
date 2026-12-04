@@ -16,6 +16,9 @@
 - Privacy policy covers the Android app (AdMob, app storage, Keystore) and states exactly which notes are written to the Razorpay record; Terms and Refund explain the 2-browser (web) / one-phone (Play) rule, the 72-hour first-use window and Google Play refunds.
 - Android: only Google Play's own price is shown and Buy waits for it; neutral payment-ID wording; "Open your full report" after unlocking; one shared reduce-motion reading.
 - Reduced motion also stops looping animations; the pricing button's shine replays on hover; loading skeletons keep their pulse; success box says "Your payment ID".
+### Changed (specialist review round 2)
+- An unlock stamp that cannot be checked is treated as already delivered (never a fresh hour); a Worker without its verifier answers 503; a Play purchase acknowledged without our stamp answers 503 instead of guessing.
+- The Android app shows "Pro report open until" and the 5-minute warning on every screen (shared rule `reportEndingSoon`); the warning is announced once.
 ### Fixed
 - **PDF without our address** (REQ-030): Print / save PDF no longer prints the browser's header and footer (site address, title, date): `@page { margin: 0 }` with the margin moved to the page body; printed links never show their URL and the skip link is hidden.
 - TC-N-CMPL-003 read the calculator catalogue from its old path (`apps/web/src/lib/toolCatalog.ts`); it now reads `packages/finance-core/src/catalog.ts`.

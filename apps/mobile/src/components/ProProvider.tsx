@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Text, View } from 'react-native';
+import { reportEndingSoon } from '@finealth/finance-core';
 import type { ProPlan } from '@finealth/shared-types';
 import type { Purchase } from 'expo-iap';
 import { acknowledge, buy as playBuy, isOursPending, isReport, listen, owned, toSource } from '@/lib/billing';
@@ -217,4 +218,30 @@ export function usePro(): ProContext {
   const c = useContext(Ctx);
   if (!c) throw new Error('usePro outside ProProvider');
   return c;
+}
+
+const clock = (s: number) => new Date(s * 1000).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+/**
+ * At the top of every screen while a report unlock is open: "Pro report open until 3:42 PM", and in the last 5 minutes
+ * one warning to print or export now (announced once: its text does not change every minute). Same rule as the website.
+ */
+export function ReportTimer({ colors }: { colors: { fg: string; muted: string; warnBg: string } }) {
+  const { status } = usePro();
+  const exp = status.state === 'pro' && status.claims.plan === 'pro_report' ? status.claims.exp : null;
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    if (exp === null) return;
+    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 15_000);
+    return () => clearInterval(t);
+  }, [exp]);
+  if (exp === null) return null;
+  const ending = reportEndingSoon(exp, now);
+  return (
+    <View testID="report-timer" accessibilityLiveRegion="polite" style={ending ? { backgroundColor: colors.warnBg, borderRadius: 12, padding: 12 } : undefined}>
+      <Text style={{ color: ending ? colors.fg : colors.muted, fontSize: 13 }} testID={ending ? 'report-ending' : undefined}>
+        {ending ? `Your report unlock ends at ${clock(exp)}. Print or export your report now.` : `Pro report open until ${clock(exp)}`}
+      </Text>
+    </View>
+  );
 }

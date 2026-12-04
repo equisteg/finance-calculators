@@ -623,7 +623,7 @@
     "Preconditions": "Staging build from EAS installed from the Play internal testing track; tester account signed in on the phone",
     "Test Data": "Play Console licence-tester account; staging API with Play service account",
     "Steps": "1. Pro → Unlock my report and complete the Play test purchase\n2. Open the Health tab\n3. Back on Pro, tap Open your full report\n4. Wait until the hour is over (or set the tester's purchase to finish) and reopen the app\n5. Pro → Unlock my report again",
-    "Expected Result": "1. \"Report unlocked\" with \"Every Pro feature is open until <time>\" about 1 hour from now\n2. The full report shows and no ad banner appears anywhere\n3. The Health tab opens\n4. Free plan with \"Your report unlock has ended and was removed from this phone.\"; no ad appears until the app is restarted\n5. The Play sheet opens (the first unlock was consumed), not \"already owned\"",
+    "Expected Result": "1. \"Report unlocked\" with \"Every Pro feature is open until <time>\" about 1 hour from now\n2. The full report shows, every screen says \"Pro report open until <time>\", and no ad banner appears anywhere; in the last 5 minutes it says \"Print or export your report now.\"\n3. The Health tab opens\n4. Free plan with \"Your report unlock has ended and was removed from this phone.\"; no ad appears until the app is restarted\n5. The Play sheet opens (the first unlock was consumed), not \"already owned\"",
     "Automatable": "N",
     "Automation Script": "tests/mobile/README.md",
     "Status": "Not run",
@@ -856,7 +856,7 @@
     "Steps": "1. Activate a Play report purchase\n2. Open the app again within the hour\n3. Open the app after the hour",
     "Expected Result": "1. Sent to /api/v1/play/verify as productId pro_report, kind product; stored with plan pro_report\n2. Pro, with no network call (an unlock cannot be extended)\n3. Free with \"Your report unlock has ended…\"; the record is deleted; no network call",
     "Automatable": "Y",
-    "Automation Script": "apps/mobile/__tests__/pro.test.ts :: a Play report unlock is stored with its plan; apps/mobile/__tests__/pro.test.ts :: retention: once the hour is over; apps/mobile/__tests__/purchases.test.ts :: finishKind: pro_report is consumed, pro and pro_lifetime only acknowledged; apps/mobile/__tests__/purchases.test.ts :: consumes a delivered report whose hour is over, so the next unlock can be bought",
+    "Automation Script": "apps/mobile/__tests__/pro.test.ts :: a Play report unlock is stored with its plan; apps/mobile/__tests__/pro.test.ts :: retention: once the hour is over; apps/mobile/__tests__/purchases.test.ts :: finishKind: pro_report is consumed, pro and pro_lifetime only acknowledged; apps/mobile/__tests__/purchases.test.ts :: consumes a delivered report whose hour is over, so the next unlock can be bought; apps/mobile/__tests__/pro.test.ts :: warns only in the last 5 minutes",
     "Status": "Not run",
     "Remarks / old TC ID": "New case (pay per report, 4 Dec 2026). Consuming the purchase after the check (billing.ts acknowledge) needs a device: covered by TC-M-PRO-012's manual Play test purchase"
   },

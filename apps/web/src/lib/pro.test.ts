@@ -310,14 +310,13 @@ describe('Razorpay licence ids', () => {
   });
 });
 
-// TC-W-PRO-009 (unit twin): the report timer warns in the last 5 minutes only.
+// TC-W-PRO-009 / TC-M-PRO-018 (unit twin): web and app warn in the last 5 minutes only (shared rule in finance-core).
 describe('report timer', () => {
-  it('is quiet until 5 minutes are left, then counts whole minutes down to 1', async () => {
-    const { reportMinutesLeft } = await import('./pro');
-    expect(reportMinutesLeft(10_000, 10_000 - 301)).toBeNull();
-    expect(reportMinutesLeft(10_000, 10_000 - 300)).toBe(5);
-    expect(reportMinutesLeft(10_000, 10_000 - 61)).toBe(2);
-    expect(reportMinutesLeft(10_000, 10_000 - 1)).toBe(1);
-    expect(reportMinutesLeft(10_000, 10_000 + 5)).toBe(1);
+  it('is quiet until 5 minutes are left, then warns until the end', async () => {
+    const { reportEndingSoon } = await import('@finealth/finance-core');
+    expect(reportEndingSoon(10_000, 10_000 - 301)).toBe(false);
+    expect(reportEndingSoon(10_000, 10_000 - 300)).toBe(true);
+    expect(reportEndingSoon(10_000, 10_000 - 1)).toBe(true);
+    expect(reportEndingSoon(10_000, 10_000 + 5)).toBe(true);
   });
 });
