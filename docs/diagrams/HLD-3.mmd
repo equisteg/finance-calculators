@@ -3,14 +3,14 @@ sequenceDiagram
   participant W as Worker /api/v1
   participant R as Razorpay
   B->>W: POST /checkout {plan, currency}
-  W->>R: create order (Lifetime) or subscription (Yearly) at the server price
-  W-->>B: orderId or subscriptionId, public key id
+  W->>R: create order (pro_report) at the server price
+  W-->>B: orderId, public key id
   B->>R: Razorpay Checkout modal (card, UPI, net banking)
   R-->>B: payment id + signature
   B->>B: save ids as pending (finealth.pending.v1)
   B->>W: POST /checkout/confirm {ids, signature}
   W->>W: check HMAC signature
-  W->>R: read payment, order or subscription, check notes and refunds
-  W->>R: count activation in payment notes
-  W-->>B: signed 7-day token + licence key
+  W->>R: read payment and order, check notes, refunds, the start stamp and the 1-hour window
+  W->>R: count activation (and, on first delivery, the signed start stamp) in payment notes
+  W-->>B: signed token (ends 1 hour after first delivery) + payment ID
   B->>B: verify signature with public key, store finealth.pro.v1, unlock Pro, remove ads

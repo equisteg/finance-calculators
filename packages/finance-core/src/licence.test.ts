@@ -30,6 +30,13 @@ describe('licence token', () => {
     for (const junk of ['', 'a', 'a.b', `${t}.x`, 'true']) expect(await verifyLicence(junk, k.verify, 1500)).toBeNull();
   });
 
+  it('accepts a pay-per-report token', async () => {
+    const k = await keys();
+    const report: LicenceClaims = { ...claims, plan: 'pro_report', exp: 1000 + 3600 };
+    expect(isLicenceClaims(report)).toBe(true);
+    expect(await verifyLicence(await signLicence(report, k.sign), k.verify, 1500)).toEqual(report);
+  });
+
   it('rejects well-signed but malformed claims', async () => {
     const k = await keys();
     const bad = await signLicence({ ...claims, plan: 'free' as never }, k.sign);

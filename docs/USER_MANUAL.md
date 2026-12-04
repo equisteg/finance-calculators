@@ -1,8 +1,8 @@
 ---
 title: "Finealth — User Manual"
 subtitle: "Your private money check-up and planner"
-version: "2.0"
-date: "2026-11-10"
+version: "2.1"
+date: "2026-12-04"
 ---
 
 # 1. What Finealth does
@@ -77,7 +77,7 @@ These are **reference values stored in the app, not live prices.** The green or 
 ## 3.3 Free and Pro, questions
 ![Figure 6. Free and Pro side by side on the home page](manual/04-home-plans.png)
 
-The prices shown follow your currency: ₹199 a year or ₹499 once in India, US$7.99 a year or US$19.99 once elsewhere. Press **See plans and prices** for the Pricing page.
+The price shown follows your currency: ₹19 a report in India, US$0.99 a report elsewhere. There is no subscription. Press **How pay per report works** for the Pricing page.
 
 ![Figure 7. Common questions](manual/05-home-faq.png)
 
@@ -137,7 +137,7 @@ The three tiles at the top of the page repeat your score, monthly surplus and ne
 
 With Pro you see **Your action plan** (every action, ranked by points) and **Six pillars** (each rule's score, your measure, the rule of thumb and its weight). Two buttons appear at the top:
 
-- **Print / save PDF** opens your browser's print window. Choose "Save as PDF" to keep a copy. The form and buttons are left out of the printout.
+- **Print / save PDF** opens your browser's print window. Choose "Save as PDF" to keep a copy. The form and buttons are left out of the printout, and the PDF carries no web address, page header or footer. If your browser still prints the address (some browsers decide this themselves), turn off **Headers and footers** in its print window.
 - **Save snapshot** stores today's score, pillar scores and net worth in this browser. See your progress on My Plan (section 9).
 
 # 5. Debt Payoff Planner
@@ -264,7 +264,7 @@ Your numbers live only in this browser. Clearing your browser's site data, or us
 ![Figure 19. The privacy policy](manual/21-privacy.png)
 
 - Every number you type is worked out in your browser and saved only in your browser. It is never sent to Finealth, never logged, and never shared with advertisers or analytics.
-- When you buy or restore Pro, your browser sends only your licence ID (a `pay_…` or `sub_…` ID) to the licence service, which checks it with the payment provider. It is not stored.
+- When you buy or restore Pro, your browser sends only your payment ID (`pay_…`, or an older `sub_…`) to the licence service, which checks it with the payment provider. Nothing is stored on our server; our logs keep a short fingerprint of it for at most 3 days. See "How long we keep things" on the Privacy page.
 - Razorpay (web) and Google Play (Android) take your payment. Finealth never sees your card or bank details.
 - Free users may see Google AdSense ads. In the EEA, UK and Switzerland you are asked for consent first. Pro users load no ad code at all.
 
@@ -335,13 +335,15 @@ The **Quick calculators** page (`/quick-calculators/`) has more tools for the co
 | Retirement | Projection | Plus 1,000-run odds |
 | Loan prepayment | Yes | Yes |
 | My Plan | Backup, restore, delete | Plus progress tracking and CSV |
-| Ads | Yes | None: no ad code loads at all |
+| Ads | Yes | None while Pro is on: no ad code loads at all |
 
 | Plan | India | Elsewhere | Where to buy |
 |---|---|---|---|
-| Yearly | ₹199 a year (about ₹17 a month) | US$7.99 a year | Website or Android app |
-| Lifetime | ₹499 once | US$19.99 once | Website or Android app |
-| Monthly | ₹29 a month | US$0.99 a month | Android app only, through Google Play |
+| Pro report unlock (pay per report) | ₹19 a report | US$0.99 a report | Website or Android app |
+
+**Pay only when you need the report.** One payment opens every Pro feature for **one hour from the moment it opens** (if the payment is slow or the tab closes, the hour starts only when Pro actually switches on): enough to fill in your numbers, read the full report, print it or save it as a PDF, and export CSVs. While it is open, every page shows **Pro report open until** the end time, and in the last 5 minutes a reminder to print or export now. After the hour Finealth goes back to the free plan by itself and deletes the payment ID from your browser or phone (at once if Finealth is open, otherwise the next time it opens); no ads appear on the page you are reading until you open another page. Your plans stay. There is nothing to cancel and nothing renews. Pay again whenever you want a fresh report. A website payment opens Pro in up to 2 browsers (paste its payment ID within the hour); a Google Play unlock works on the phone that bought it. An unlock must be opened within 72 hours of paying; if it never opened, you get a full refund.
+
+Older Yearly and Lifetime purchases keep working: Yearly until the year you paid for ends, Lifetime for good.
 
 Pro buys software features, not advice.
 
@@ -351,11 +353,11 @@ Pro buys software features, not advice.
 1. Open **Pricing** (or press **Go Pro**).
 2. Under **Pay in**, choose **₹ INR** (prices include GST) or **US$ USD**.
 3. Tick the box to confirm you understand that Finealth gives estimates for information only, not advice, and that you agree to the Terms and the Refund & cancellation policy. The buy buttons stay off until you tick it.
-4. Press the button on **Pro · Yearly** or **Pro · Lifetime**. Razorpay's secure window opens. Pay by card, UPI or net banking. Razorpay asks for your email or phone; Finealth never sees them.
-5. Pro switches on at once: ads disappear and every Pro feature unlocks.
-6. **Copy your licence key** shown in the green box (press **Copy**). It starts with `sub_` for Yearly or `pay_` for Lifetime. It is also in your Razorpay receipt email.
+4. Press **Unlock my report**. Razorpay's secure window opens. Pay by card, UPI or net banking. Razorpay asks for your email or phone; Finealth never sees them.
+5. Pro switches on at once for the next hour: ads disappear and every Pro feature unlocks.
+6. If you want to open the same report on a second browser within the hour, **copy the payment ID** shown in the green box (press **Copy**). It starts with `pay_` and is also in your Razorpay receipt email.
 
-If the buttons say **Coming soon**, buying is not switched on for this site yet. If US dollar payments are not ready, you see "International payments are not enabled yet."
+If the buttons say **Coming soon**, buying is not switched on for this site yet.
 
 If your payment went through but Pro did not switch on (for example, the connection dropped), Finealth shows the ID to keep and tries again by itself on your next visits. Nothing is lost. You can also paste the ID on Restore Pro.
 
@@ -363,21 +365,22 @@ If your payment went through but Pro did not switch on (for example, the connect
 ![Figure 27. Restore Pro](manual/20-restore-pro.png)
 
 1. Open **Restore Pro** from the footer (or **I already have Pro** on any Pro card).
-2. Paste your **Payment ID or subscription ID** (`pay_…` or `sub_…`).
+2. Paste your **Payment ID** (`pay_…`, or the `sub_…` ID of an older Yearly plan).
 3. Press **Restore Pro**.
 
-One key works in up to **5 browsers**. When Pro is active, this page shows your plan, where you bought it, when it is next checked, and **Remove Pro from this browser**.
+A report unlock opens in up to **2 browsers**, and only within its hour; an older Yearly or Lifetime key works in up to **5**. When a report is unlocked, this page shows **Pro report unlock**, where you paid and **Open until** (the time the hour ends). For an older plan it shows the plan, where you bought it, when it is next checked, and **Remove Pro from this browser**.
 
 If the page says "Pro activation is not switched on for this site yet", Pro is not available on that copy of the site (as in the picture, taken on a test build).
 
 ## 12.4 How Pro stays on
-Finealth checks your purchase with the payment provider about once a week, in the background. You do not need to do anything. If you are offline, Pro keeps working until the last check runs out; then you see "Couldn't confirm Pro — retrying." and Finealth tries again every minute. Ads stay off meanwhile.
+A report unlock is not checked again: it simply ends when its hour is over, and you see "Your report unlock has ended and was removed from this browser." For an older Yearly or Lifetime plan, Finealth checks your purchase with the payment provider about once a week, in the background. You do not need to do anything. If you are offline, Pro keeps working until the last check runs out; then you see "Couldn't confirm Pro — retrying." and Finealth tries again every minute. Ads stay off meanwhile.
 
 ## 12.5 Cancelling and refunds
-- **Refund:** email support within 14 days of paying, with your payment or subscription ID. You get the full amount back to the original payment method, usually within 5-7 working days.
-- **Cancel Yearly:** email your `sub_` ID, or use the link in your Razorpay subscription email. Pro stays on until the end of the year you paid for.
-- **After a refund** Pro switches off within 7 days. Your plans stay and keep working on the free plan.
-- **Android purchases** are managed in the Play Store under Payments & subscriptions.
+- **Pay per report:** nothing to cancel; each unlock ends by itself after an hour.
+- **Refund:** email support within 14 days of paying, with your payment ID (or older subscription ID). You get the full amount back to the original payment method, usually within 5-7 working days.
+- **Cancel an older Yearly plan:** email your `sub_` ID, or use the link in your Razorpay subscription email. Pro stays on until the end of the year you paid for.
+- **After a refund** Pro switches off: a report unlock ends with its hour anyway, an older plan within 7 days. Your plans stay and keep working on the free plan.
+- **Android purchases** are in the Play Store under Payments & subscriptions.
 
 # 13. The Android app
 The Android app has the same health check, planners and calculators as the website, with the same free limits and the same Pro. It works offline and keeps every number you type on your phone.
@@ -396,13 +399,13 @@ Type a number and the result updates at once. If you type something that is not 
 Under every result the app shows the same **Information only** note as the website: the figures are estimates, not advice.
 
 ## 13.1 Pro in the app
-Open **More → Get Finealth Pro**. Choose **Monthly**, **Yearly** or **Lifetime** and pay with Google Play. Pro switches on as soon as Google confirms the payment: ads disappear and every Pro feature unlocks.
+Open **More → Get Finealth Pro** and tap **Unlock my report**, then pay with Google Play. Pro switches on for one hour as soon as Google confirms the payment (a pending payment gets its full hour when it completes): ads disappear and every Pro feature unlocks. Every screen then shows **Pro report open until** the end time (and in the last 5 minutes a reminder to print or export now), the Pro screen shows **Report unlocked**, and **Open your full report** takes you to the Health tab, where **Print or save as PDF** opens Android's print window (the PDF has no web address). When the hour is over the app goes back to the free plan by itself and deletes the record from the phone. You can buy another report unlock whenever you need one.
 
-- **New phone or reinstalled the app?** Open the Pro screen and tap **Restore Google Play purchase**, signed in with the same Google account.
-- **Bought Pro on the website?** Paste the payment ID (`pay_…`) or subscription ID (`sub_…`) under **Already bought?** and tap **Activate licence key**.
-- **Cancel** a Google Play subscription in the Play Store under Payments & subscriptions. Pro stays on until the end of the period you paid for.
+- **New phone or reinstalled the app?** **Restore Google Play purchase** brings back an older Google Play subscription or Lifetime purchase. A report unlock bought in the app works only on the phone you bought it on, because it is used up once confirmed. If Google Play says the unlock is already owned, tap **Restore Google Play purchase** and try again.
+- **Have a payment ID?** Paste it (`pay_…`, or an older `sub_…` ID) under **Already paid?** and tap **Activate payment ID**.
+- **Older Google Play subscription?** It keeps working until you cancel it in the Play Store under Payments & subscriptions; Pro stays on until the end of the period you paid for.
 
-The app re-checks your purchase every few days. In between it works offline. If it cannot reach the check, Pro features pause (and no ads show) until the phone is online again.
+For older plans the app re-checks your purchase every few days. In between it works offline. If it cannot reach the check, Pro features pause (and no ads show) until the phone is online again.
 
 ## 13.2 Your data in the app
 Your numbers are stored only on your phone. On any plan, free or Pro, **More → Back up to a file** saves a backup through Android's share menu (for example to Drive or email), and **Restore from a backup** reads one back. Backups from the website restore in the app, and the other way round. **Delete all my numbers** removes every saved plan from the phone.
@@ -417,7 +420,8 @@ Free users see one small advertisement at the end of some screens, below the res
 | "This licence key has been activated on too many browsers…" | Email support with your ID to reset the count |
 | "This payment is still processing…" | Wait a few minutes and press Restore Pro again |
 | "Too many attempts. Please wait a minute and try again." | Wait one minute |
-| "This purchase was refunded…" or "This subscription has ended…" | Pro has ended in this browser. Buy again on Pricing if you want it back |
+| "Your report unlock has ended…" | The hour you paid for is over and the payment ID was deleted from this browser. Unlock another report on Pricing whenever you need one |
+| "This purchase was refunded…" or "This Pro purchase has ended…" | Pro has ended in this browser. Unlock a report on Pricing if you want it back |
 | "Your monthly budget is less than the total of the minimum payments." | Raise the extra amount so the budget covers every minimum payment |
 | "Your payments do not cover the interest…" | Raise a debt's minimum or your extra amount |
 | A goal shows "Shortfall" | Push the goal out, lower its cost or raise your monthly saving budget |
@@ -432,7 +436,9 @@ Free users see one small advertisement at the end of some screens, below the res
 
 **Where are my numbers stored?** Only in this browser, on this device. Use **Download backup** on My Plan to keep a copy or move it.
 
-**Do I need an account?** No. Pro is unlocked with the payment or subscription ID from your receipt.
+**Do I need an account?** No. Pro is unlocked with the payment ID from your receipt.
+
+**Do you keep my payment details?** No. Razorpay or Google Play take the payment; Finealth never sees your card or UPI details and keeps no payment database. The payment ID stays only in your browser or phone for the hour it is valid, then it is deleted. The privacy page lists how long each thing is kept.
 
 **Do you link to my bank?** No, on purpose.
 
@@ -443,4 +449,4 @@ Free users see one small advertisement at the end of some screens, below the res
 **How accurate are the results?** Formulas are tested against independent calculations, and tax tools show when their rates were last checked. Every result is still an estimate and can contain errors. Confirm important figures with the official source.
 
 # 16. Contact
-Email **support@equisteg.com**, or use the **Contact** page. For Pro questions, include your licence ID. Never send card details or passwords.
+Email **support@equisteg.com**, or use the **Contact** page. For Pro questions, include your payment ID. Never send card details or passwords.

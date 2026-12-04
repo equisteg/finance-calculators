@@ -56,8 +56,8 @@
     }
   },
   "payments": {
-    "web": "razorpay (Equisteg is the seller, not a merchant of record: Equisteg issues GST invoices; Pro yearly = Razorpay subscription, lifetime = one-time order; test keys on dev/staging, live keys only in production after Gate 9)",
-    "android": "google-play-billing (subscription pro: base plans monthly + yearly; in-app product pro_lifetime), verified server-side with the Play Developer API",
+    "web": "razorpay (Equisteg is the seller, not a merchant of record: Equisteg issues GST invoices; Pro = pay per report (one-time order pro_report, ₹19 / US$0.99, unlocks Pro for 1 hour; older yearly subscriptions and lifetime orders are still verified but no longer sold); test keys on dev/staging, live keys only in production after Gate 9)",
+    "android": "google-play-billing (consumable in-app product pro_report; the retired subscription pro and product pro_lifetime are still verified), verified server-side with the Play Developer API",
     "signup": "none — the device sends the licence key (Razorpay payment id pay_… or subscription id sub_…) or Play purchase token; the stateless Worker verifies it with the store and returns a 7-day Ed25519-signed token (packages/invoice-core/src/licence.ts)",
     "database": "none — InvoiceKit stores no user data (no D1/KV/R2); the store is the only purchase record",
     "email": "none (no magic links; restore = re-enter the licence key shown after checkout and on the Razorpay receipt, or Restore purchases on Play)",

@@ -56,3 +56,16 @@ TC-A-PLAY-004 Unknown product, a missing service account and a Google 404 are an
     ${nf}=    Call API    POST    /api/v1/play/verify    {"purchaseToken": "${PTOKEN}", "productId": "pro", "kind": "subscription"}    play_404
     API Error Should Be    ${nf}    400    invalid_key
     Nothing Leaked    ${nf}
+
+TC-A-PLAY-005 A Play report unlock is acknowledged by the server and lasts 1 hour from that first delivery; after it, 403
+    [Tags]    sanity    regression    integration    P1
+    ${r}=    Call API    POST    /api/v1/play/verify    {"purchaseToken": "${PTOKEN}", "productId": "pro_report", "kind": "product"}    play_report
+    Log API Result    ${r}
+    Token Should Be    ${r}    pro_report    play
+    Token Expiry Should Be About    ${r}    ${60 * 60}
+    ${p}=    Upstream Calls    ${r}    GET    /purchases/products/pro_report/tokens/${PTOKEN}
+    Length Should Be    ${p}    1
+    ${a}=    Upstream Calls    ${r}    POST    /purchases/products/pro_report/tokens/${PTOKEN}:acknowledge
+    Length Should Be    ${a}    1
+    ${e}=    Call API    POST    /api/v1/play/verify    {"purchaseToken": "${PTOKEN}", "productId": "pro_report", "kind": "product"}    play_report_ended
+    API Error Should Be    ${e}    403    expired

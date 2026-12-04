@@ -95,5 +95,7 @@ tests/automation/.pro-site/
 tests/automation/.pro-site.token
 tests/automation/.pro-site.token-refresh
 tests/automation/.pro-site.token-expired
+tests/automation/.pro-site.token-report
+tests/automation/.pro-site.token-report-expired
 tests/automation/.venv/
 __pycache__/

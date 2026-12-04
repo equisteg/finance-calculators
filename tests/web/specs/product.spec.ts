@@ -38,11 +38,11 @@ test.describe('FH :: planning tools (free plan)', () => {
     await expect(page.getByTestId('debt-pro-gate')).toBeVisible();
   });
 
-  test('FH-04 pricing shows the three plans and buy buttons are off until Razorpay is enabled', async ({ page }) => {
+  test('FH-04 pricing shows the pay-per-report unlock and its buy button is off until Razorpay is enabled', async ({ page }) => {
     await page.goto('/pricing/');
-    await expect(page.getByTestId('price-yearly')).toBeVisible();
-    await expect(page.getByTestId('price-lifetime')).toBeVisible();
-    await expect(page.getByTestId('buy-yearly')).toBeDisabled();
+    await expect(page.getByTestId('price-report')).toBeVisible();
+    await expect(page.getByTestId('how-report-works')).toBeVisible();
+    await expect(page.getByTestId('buy-report')).toBeDisabled();
   });
 });
 
@@ -93,7 +93,7 @@ test.describe('FH :: global tools library and disclaimers', () => {
     await expect(page.getByTestId('pay-ack')).toBeVisible();
     await expect(page.getByTestId('pay-ack')).toContainText('not financial, investment, tax or legal advice');
     await expect(page.getByTestId('pay-ack-box')).not.toBeChecked();
-    await expect(page.getByTestId('buy-yearly')).toBeDisabled();
+    await expect(page.getByTestId('buy-report')).toBeDisabled();
   });
 
   test('FH-17 tool heading shows the key figures beside the title', async ({ page }) => {

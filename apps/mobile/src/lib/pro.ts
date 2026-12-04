@@ -4,9 +4,13 @@ import { verifyToken } from './licence';
 
 /**
  * Pro in the Android app, without accounts (CLAUDE.md "How Pro works", same protocol as the web):
+ * - Pay per report: a report unlock (Google Play consumable `pro_report`, or a website payment pay_…) opens every Pro
+ *   feature for one hour from the payment. Its token ends with the unlock, is never refreshed, and the record is
+ *   deleted from the phone once it has ended (retention: nothing kept after the hour).
  * - Bought in the app with Google Play Billing → the Play purchase token is sent to apps/api /api/v1/play/verify,
- *   which asks Google Play and returns a signed token (≤ 7 days).
- * - Bought on the website → the Razorpay id (pay_… / sub_…) is pasted here and sent to /api/v1/licence/verify.
+ *   which asks Google Play and returns a signed token (≤ 7 days, ≤ 1 hour for a report unlock).
+ * - Bought on the website → the Razorpay id (pay_…, or sub_… of a retired yearly plan) is pasted here and sent to
+ *   /api/v1/licence/verify. Retired plans (monthly, yearly, lifetime) keep working until they end.
  * - Pro is granted ONLY by a token whose Ed25519 signature verifies with EXPO_PUBLIC_LICENCE_PUBLIC_KEY, is not expired
  *   and comes from this build's environment. No stored flag, store callback or unsigned value ever grants Pro.
  * - The record is kept in the Android Keystore (expo-secure-store); nothing is stored on our server.
@@ -16,7 +20,11 @@ import { verifyToken } from './licence';
 export type PlaySource = { src: 'play'; kind: 'subscription' | 'product'; productId: string; purchaseToken: string };
 export type KeySource = { src: 'razorpay'; key: string };
 export type ProSource = PlaySource | KeySource;
-export type StoredPro = ProSource & { token: string; lastSeen?: number };
+/** `plan`: from the verified token at activation; `pro_report` records are never refreshed and are deleted once ended. */
+export type StoredPro = ProSource & { token: string; lastSeen?: number; plan?: ProPlan };
+const STORED_PLANS: readonly ProPlan[] = ['pro_report', 'pro_monthly', 'pro_yearly', 'pro_lifetime'];
+/** Shown once when an ended report unlock is removed from the phone. */
+export const REPORT_ENDED_NOTICE = 'Your report unlock has ended and was removed from this phone.';
 
 export type ApiErrorCode = 'invalid_key' | 'refunded' | 'expired' | 'too_many_activations' | 'rate_limited' | 'pending' | 'unavailable' | 'network';
 
@@ -51,15 +59,16 @@ const TOKEN_RE = /^[A-Za-z0-9._:-]{10,4096}$/;
 const PRODUCT_RE = /^[a-z0-9._]{1,150}$/;
 /** Clock more than an hour behind the last time seen → do not trust it; refresh online. */
 const ROLLBACK_SLACK = 3600;
+const REPORT_ROLLBACK_SLACK = 60;
 
-export const KEY_HINT = 'Paste the payment ID (pay_…) or subscription ID (sub_…) from your Razorpay receipt.';
+export const KEY_HINT = 'Paste the payment ID from your receipt. It starts with pay_ (or sub_ for an older yearly plan).';
 export const normaliseKey = (k: string) => k.trim().replace(/\s+/g, '');
 export const isPlausibleKey = (k: string) => KEY_RE.test(normaliseKey(k));
 
 const MESSAGES: Record<ApiErrorCode, string> = {
   invalid_key: 'That purchase was not recognised. Check the ID, or use Restore purchases for a Google Play purchase.',
   refunded: 'This purchase was refunded, so Pro is no longer active on this phone.',
-  expired: 'This subscription has ended. Renew it to keep Pro.',
+  expired: 'This Pro purchase has ended. Unlock a report again whenever you need one. If you paid but never got your hour, Google Play refunds it automatically.',
   too_many_activations: 'This licence key has been activated on too many devices. Contact support to reset it.',
   pending: 'This payment is still processing. Please try again in a few minutes.',
   rate_limited: 'Too many attempts. Please wait a minute and try again.',
@@ -80,7 +89,8 @@ export function parseStored(raw: string | null): StoredPro | null {
     const o = JSON.parse(raw) as Record<string, unknown>;
     if (typeof o.token !== 'string' || o.token.length > 2000) return null;
     const lastSeen = Number.isInteger(o.lastSeen) ? (o.lastSeen as number) : undefined;
-    if (o.src === 'razorpay' && typeof o.key === 'string' && isPlausibleKey(o.key)) return { src: 'razorpay', key: o.key, token: o.token, lastSeen };
+    const plan = STORED_PLANS.includes(o.plan as ProPlan) ? { plan: o.plan as ProPlan } : {};
+    if (o.src === 'razorpay' && typeof o.key === 'string' && isPlausibleKey(o.key)) return { src: 'razorpay', key: o.key, token: o.token, lastSeen, ...plan };
     if (
       o.src === 'play' &&
       (o.kind === 'subscription' || o.kind === 'product') &&
@@ -89,7 +99,7 @@ export function parseStored(raw: string | null): StoredPro | null {
       typeof o.purchaseToken === 'string' &&
       TOKEN_RE.test(o.purchaseToken)
     )
-      return { src: 'play', kind: o.kind, productId: o.productId, purchaseToken: o.purchaseToken, token: o.token, lastSeen };
+      return { src: 'play', kind: o.kind, productId: o.productId, purchaseToken: o.purchaseToken, token: o.token, lastSeen, ...plan };
     return null;
   } catch {
     return null;
@@ -186,9 +196,20 @@ export async function resolvePro(deps: ProDeps): Promise<ProStatus> {
   if (!stored) return { state: 'free' };
   const now = deps.now ?? nowSeconds();
   const verified = check(stored.token, deps, now);
-  const rolledBack = (stored.lastSeen !== undefined && now < stored.lastSeen - ROLLBACK_SLACK) || (!!verified && now < verified.iat - 300);
+  // A report unlock lasts only an hour, so its clock check is tighter (RSK-001): a minute back is enough to stop it.
+  const slack = stored.plan === 'pro_report' ? REPORT_ROLLBACK_SLACK : ROLLBACK_SLACK;
+  const rolledBack = (stored.lastSeen !== undefined && now < stored.lastSeen - slack) || (!!verified && now < verified.iat - 300);
   const claims = rolledBack ? null : verified;
   const lastSeen = Math.max(now, stored.lastSeen ?? 0);
+  // A report unlock cannot be extended: Pro while its token is valid, never refreshed, deleted once it has ended.
+  if (stored.plan === 'pro_report' && !rolledBack) {
+    if (claims && claims.plan === 'pro_report') {
+      if (lastSeen !== stored.lastSeen) await writeStored(deps.kv, { ...stored, lastSeen });
+      return { state: 'pro', claims, plan: claims.plan, src: stored.src };
+    }
+    if (await stillStored(deps.kv, stored.token)) await clearStoredPro(deps.kv);
+    return { state: 'free', notice: REPORT_ENDED_NOTICE };
+  }
   if (!rolledBack && lastSeen !== stored.lastSeen) await writeStored(deps.kv, { ...stored, lastSeen });
   if (claims && claims.exp - now > TOKEN_REFRESH_SECONDS) return { state: 'pro', claims, plan: claims.plan, src: stored.src };
 
@@ -196,7 +217,7 @@ export async function resolvePro(deps: ProDeps): Promise<ProStatus> {
   if (res.ok) {
     const fresh = check(res.token, deps, now);
     if (fresh) {
-      const next: StoredPro = stored.src === 'razorpay' ? { ...stored, key: res.key ?? stored.key, token: res.token, lastSeen: now } : { ...stored, token: res.token, lastSeen: now };
+      const next: StoredPro = stored.src === 'razorpay' ? { ...stored, key: res.key ?? stored.key, token: res.token, lastSeen: now, plan: fresh.plan } : { ...stored, token: res.token, lastSeen: now, plan: fresh.plan };
       if (await stillStored(deps.kv, stored.token)) await writeStored(deps.kv, next);
       return { state: 'pro', claims: fresh, plan: fresh.plan, src: stored.src };
     }
@@ -234,7 +255,7 @@ export async function activate(deps: ProDeps, source: ProSource): Promise<Activa
   const now = deps.now ?? nowSeconds();
   const claims = check(res.token, deps, now);
   if (!claims) return { ok: false, message: UNVERIFIABLE };
-  const stored: StoredPro = src.src === 'razorpay' ? { ...src, key: res.key ?? src.key, token: res.token, lastSeen: now } : { ...src, token: res.token, lastSeen: now };
+  const stored: StoredPro = src.src === 'razorpay' ? { ...src, key: res.key ?? src.key, token: res.token, lastSeen: now, plan: claims.plan } : { ...src, token: res.token, lastSeen: now, plan: claims.plan };
   await writeStored(deps.kv, stored);
   return { ok: true, status: { state: 'pro', claims, plan: claims.plan, src: src.src } };
 }

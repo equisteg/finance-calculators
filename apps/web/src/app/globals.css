@@ -422,11 +422,19 @@ img, svg, video, canvas { max-width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
+/* PDF / print: no site address anywhere on the page.
+   Browsers print their own header and footer (page URL, title, date) inside the page margin; a zero page margin
+   leaves them no room, so they are not printed. The spacing comes back as padding on <body>, repeated on every
+   printed page (box-decoration-break: clone), so page 2 onwards never touches the paper edge. */
+@page { margin: 0; }
 @media print {
-  body { background: #fff !important; color: #000 !important; }
+  html, body { margin: 0 !important; }
+  body { background: #fff !important; color: #000 !important; padding: 14mm 14mm 16mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  a[href]::after { content: none !important; }
+  .skip-link { display: none !important; }
   .no-print { display: none !important; }
   .card, .glass { border-color: #ccc !important; background: #fff !important; box-shadow: none !important; backdrop-filter: none !important; }
   .print-dark-text, .print-dark-text * { color: #000 !important; }
@@ -619,4 +627,106 @@ img, svg, video, canvas { max-width: 100%; }
   /* Last call to action */
   .final-cta { display: grid; justify-items: center; gap: 1rem; text-align: center; padding: 3rem 1.25rem; border-radius: 1.75rem; border: 1px solid var(--line); background: radial-gradient(60% 120% at 50% 0%, var(--glow-a), transparent 70%), var(--card-strong); box-shadow: var(--shadow); }
   @media (min-width: 768px) { .final-cta { padding: 4rem 2rem; } }
+}
+
+/* ------------------------------------------------------------------ */
+/* v11 "Premium motion" (4 Dec 2026)                                   */
+/* One calm motion language on top of Warm Editorial: things settle    */
+/* in, values that change pulse once, the primary action catches the   */
+/* light. Rules that keep it safe:                                     */
+/*  - content is never transparent (transform, colour and shadow only),*/
+/*    so screenshots, crawlers, tests and contrast checks see it fully;*/
+/*  - nothing animates layout (no CLS), and fixed or sticky bars never */
+/*    sit inside a transformed box;                                    */
+/*  - prefers-reduced-motion turns all of it off (rule near the top),  */
+/*    and print shows the plain page.                                  */
+/* ------------------------------------------------------------------ */
+@property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+@layer components {
+  /* Featured plan: a slow light runs round its border (ochre → terracotta), on top of the Pro tint. */
+  .plan-glow { position: relative; isolation: isolate; border-color: transparent !important; background: linear-gradient(180deg, rgb(var(--c-amber-500) / 0.08), transparent 55%), var(--card-strong); box-shadow: var(--shadow-hi); }
+  .plan-glow::before {
+    content: ""; position: absolute; inset: -1.5px; z-index: -1; border-radius: inherit; padding: 1.5px;
+    background: conic-gradient(from var(--spin), rgb(var(--c-amber-500) / 0.9), rgba(var(--accent-rgb), 0.85), rgb(var(--c-amber-600) / 0.35), rgb(var(--c-amber-500) / 0.9));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: spin-border 8s linear infinite;
+  }
+  .plan-glow:hover { transform: translateY(-3px); }
+
+  /* Primary buttons catch the light when pointed at. */
+  .btn-primary { position: relative; overflow: hidden; isolation: isolate; }
+  .btn-primary::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.32) 50%, transparent 70%);
+    transform: translateX(-120%); transition: transform 0.75s var(--ease);
+  }
+  .btn-primary:not(:disabled):hover::after, .btn-primary:not(:disabled):focus-visible::after { transform: translateX(120%); }
+  /* The pricing call to action also glints once on its own after the page settles, so the eye finds it. */
+  .btn-shine:not(:disabled)::after { animation: glint 1.1s var(--ease) 1.2s 1 backwards; }
+
+  /* Values that change (score, surplus, debt-free date …) pulse once so you can see what your edit moved. */
+  .value-pop { animation: value-pop 0.55s var(--ease); transform-origin: left center; }
+
+  /* Score ring draws itself, and glides to a new score when the numbers change. */
+  .ring-arc { transition: stroke-dashoffset 0.9s var(--ease), stroke 0.4s var(--ease); animation: ring-draw 1.1s var(--ease) both; }
+
+  /* Bars (pillars, progress) grow to their width instead of jumping. */
+  .bar-fill { transition: width 0.8s var(--ease); }
+
+  /* Notices slide in from just above their place. */
+  .notice { animation: notice-in 0.45s var(--ease) both; }
+
+  /* Cards answer the pointer: a soft lift and a warmer edge. */
+  .card:where(a, [role='link'], .lift):hover { box-shadow: var(--shadow-hi); }
+
+  /* FAQ answers open smoothly where the browser can animate to auto height. */
+  details.faq::details-content { block-size: 0; overflow: clip; transition: block-size 0.35s var(--ease), content-visibility 0.35s allow-discrete; }
+  details.faq[open]::details-content { block-size: auto; }
+}
+:root { interpolate-size: allow-keywords; }
+
+/* Hero light drifts slowly behind the headline. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero::before { animation: glow-drift 18s ease-in-out infinite alternate; }
+  .hero::after { animation: glow-drift 22s ease-in-out -6s infinite alternate-reverse; }
+}
+
+/* Page change: the page fades in (opacity on the wrapper only, so sticky bars keep their place) and its sections
+   rise into place one after another. */
+.page-in > * > :not(.reveal, .fade-up, .stagger, .animate-pulse, .notice) { animation: rise-in 0.55s var(--ease) backwards; }
+.page-in > * > :nth-child(2) { animation-delay: 60ms; }
+.page-in > * > :nth-child(3) { animation-delay: 120ms; }
+.page-in > * > :nth-child(4) { animation-delay: 180ms; }
+.page-in > * > :nth-child(n + 5) { animation-delay: 240ms; }
+
+/* Lists of cards (plans, steps, tools) settle in one after another. */
+.stagger > * { animation: rise-in 0.6s var(--ease) both; }
+.stagger > :nth-child(2) { animation-delay: 80ms; }
+.stagger > :nth-child(3) { animation-delay: 160ms; }
+.stagger > :nth-child(n + 4) { animation-delay: 220ms; }
+
+/* The floating header deepens its shadow as the page scrolls under it. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .navbar { animation: nav-elevate linear both; animation-timeline: scroll(root); animation-range: 0 160px; }
+  }
+}
+
+@keyframes spin-border { to { --spin: 360deg; } }
+@keyframes glint { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+@keyframes value-pop { 0% { transform: scale(0.94); color: var(--accent); } 60% { transform: scale(1.03); } 100% { transform: none; } }
+@keyframes ring-draw { from { stroke-dashoffset: var(--ring-c); } }
+@keyframes notice-in { from { transform: translateY(-6px); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.12); } to { transform: none; } }
+@keyframes glow-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-6%, 4%, 0) scale(1.12); } }
+@keyframes nav-elevate { to { box-shadow: inset 0 1px 0 var(--rim), 0 22px 44px -20px rgba(40, 25, 10, 0.5); } }
+
+/* Reduced motion: the border light stays still (the 0.01ms rule near the top would still loop it forever). */
+@media (prefers-reduced-motion: reduce) {
+  .plan-glow::before { animation: none; }
+}
+
+@media print {
+  .plan-glow::before, .btn-primary::after { display: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

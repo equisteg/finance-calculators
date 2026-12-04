@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { config } from '@/lib/config';
 import { loadRazorpayScript, pendingLicenceId, readPending, retryPendingConfirm, startCheckout, type CheckoutResult, type Currency } from '@/lib/checkout';
+import { reportEndingSoon } from '@finealth/finance-core';
 import { activatePro, clearStoredPro, readStoredPro, resolvePro, UNCONFIRMED_MESSAGE, type KV, type ProStatus, type WebPlan } from '@/lib/pro';
 
 interface ProContext {
@@ -17,6 +18,8 @@ interface ProContext {
   remove: () => void;
   /** Id of a paid checkout still being confirmed in the background (shown on /pro), or null. */
   pendingId: string | null;
+  /** Pro ended while this page was open (a report unlock's hour): ads stay off until the next page load (never mid-task). */
+  endedInSession: boolean;
 }
 
 const Ctx = createContext<ProContext | null>(null);
@@ -41,6 +44,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<ProStatus>({ state: 'checking' });
   const [hasStored, setHasStored] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [endedInSession, setEndedInSession] = useState(false);
 
   // Check on load, again when the tab becomes visible, and when the token expires — so refunds and expiry
   // also take effect in tabs that stay open for days.
@@ -52,7 +56,10 @@ export function ProProvider({ children }: { children: ReactNode }) {
       resolvePro(deps())
         .then((s) => {
           if (!alive) return;
-          setStatus(s);
+          setStatus((prev) => {
+            if (prev.state === 'pro' && s.state !== 'pro') setEndedInSession(true);
+            return s;
+          });
           clearTimeout(timer);
           if (s.state === 'pro') {
             // setTimeout caps at ~24.8 days; tokens last ≤ 7 days.
@@ -114,8 +121,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
   const dismissNotice = useCallback(() => setStatus((s) => (s.state === 'free' ? { state: 'free' } : s)), []);
 
   const value = useMemo(
-    () => ({ status, isPro: status.state === 'pro', hasStored, activate, buy, remove, dismissNotice, pendingId }),
-    [status, hasStored, activate, buy, remove, dismissNotice, pendingId],
+    () => ({ status, isPro: status.state === 'pro', hasStored, activate, buy, remove, dismissNotice, pendingId, endedInSession }),
+    [status, hasStored, activate, buy, remove, dismissNotice, pendingId, endedInSession],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -130,6 +137,7 @@ const FREE_FALLBACK: ProContext = {
   buy: async () => ({ kind: 'error', message: 'Pro is not available here.' }) as CheckoutResult,
   remove: () => undefined,
   pendingId: null,
+  endedInSession: false,
 };
 
 export function usePro(): ProContext {
@@ -138,8 +146,8 @@ export function usePro(): ProContext {
 
 /** Ads may load only for a confirmed free user: never while checking, never with a stored licence, never for Pro. */
 export function useAdsAllowed(): boolean {
-  const { status, hasStored } = usePro();
-  return status.state === 'free' && !status.unconfirmed && !hasStored;
+  const { status, hasStored, endedInSession } = usePro();
+  return status.state === 'free' && !status.unconfirmed && !hasStored && !endedInSession;
 }
 
 /** Calm, dismissible notice when a licence was removed (refund, invalid key, ended subscription), or a quiet one while a stored licence could not be confirmed. */
@@ -161,6 +169,37 @@ export function ProNotice() {
           OK
         </button>
       </div>
+    </div>
+  );
+}
+
+const clock = (s: number) => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(s * 1000));
+
+/**
+ * While a report unlock is open: a quiet "Pro open until 3:42 PM" line on every page, and a single polite warning in the
+ * last 5 minutes so the buyer can print or export before the hour ends. Hidden in print.
+ */
+export function ReportTimer() {
+  const { status } = usePro();
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  const exp = status.state === 'pro' && status.claims.plan === 'pro_report' ? status.claims.exp : null;
+  useEffect(() => {
+    if (exp === null) return;
+    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 15_000);
+    return () => clearInterval(t);
+  }, [exp]);
+  if (exp === null) return null;
+  return (
+    <div className="wrap no-print mt-4" role="status" data-testid="report-timer">
+      {reportEndingSoon(exp, now) ? (
+        <p className="notice notice-warn m-0 text-sm" data-testid="report-ending">
+          Your report unlock ends at {clock(exp)}. Print or export your report now.
+        </p>
+      ) : (
+        <p className="m-0 text-sm text-sub">
+          <span className="pill pill-ok">Pro report open</span> until {clock(exp)}
+        </p>
+      )}
     </div>
   );
 }

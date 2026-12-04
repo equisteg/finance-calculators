@@ -1,4 +1,4 @@
-# TC-M-PRO-010 the Pro screen lists the three plans, restore and licence-key entry; a bad key is refused locally
+# TC-M-PRO-010 the Pro screen shows the pay-per-report unlock, restore and payment-ID entry; a bad key is refused locally
 # TC-M-PRO-011 Pro-only planner features stay locked after a refused key (no Pro without a signed token)
 appId: com.tezech.finealth
 name: Pro
@@ -14,10 +14,10 @@ tags: [android, regression]
     id: screen-pro
 - scrollUntilVisible:
     element:
-      id: plan-pro_monthly
-- scrollUntilVisible:
-    element:
-      id: plan-pro_lifetime
+      id: plan-pro_report
+- assertVisible: '.*1 hour.*'
+- assertVisible:
+    id: price-pro_report
 - scrollUntilVisible:
     element:
       id: licence-key

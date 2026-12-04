@@ -1,8 +1,8 @@
 ---
 title: "Finealth — High-Level Design"
 subtitle: "Private financial health check and planner (web + Android)"
-version: "2.0"
-date: "2026-11-10"
+version: "2.1"
+date: "2026-12-04"
 ---
 
 # 1. Purpose and scope
@@ -15,11 +15,11 @@ Finealth is an Equisteg product. Production lives at `https://finealth.teiqtools
 | Plan | India | International | Where it is sold |
 |---|---|---|---|
 | Free | ₹0 | $0 | Everywhere |
-| Pro Yearly | ₹199 a year | US$7.99 a year | Web (Razorpay subscription); Android planned (Play Billing comes with the Expo port, RSK-002) |
-| Pro Lifetime | ₹499 once | US$19.99 once | Web (Razorpay order); Android planned (RSK-002) |
-| Pro Monthly | ₹29 a month | US$0.99 a month | Android only, not on sale yet (RSK-002) |
+| Pro report unlock (pay per report) | ₹19 a report | US$0.99 a report | Web (Razorpay order) and Android (Play consumable `pro_report`) |
 
-Display prices live in `packages/finance-core/src/plan.ts`. Charged prices live in `apps/api/src/config/skus.ts`, the Razorpay plans and Play Console. The four must match.
+**Pay per report (4 Dec 2026, REQ-028).** There is no subscription. One payment unlocks every Pro feature for **1 hour from the moment Pro is first delivered** (`REPORT_UNLOCK_SECONDS`), long enough to fill in, read, print or export the full report. A slow confirm, a closed tab or a pending Play payment therefore never eats the hour. The start time is written, signed with the licence key, into the store's own record of the payment (Razorpay payment notes `fh_unlocked`, Play `developerPayload` on acknowledge), so sending the key again can never extend it and the Worker stays stateless. The first delivery must happen within 72 hours of paying (`REPORT_DELIVERY_WINDOW_SECONDS`); an unused payment is refunded (Google refunds unacknowledged Play purchases by itself). A website payment opens at most 2 browsers (`REPORT_MAX_ACTIVATIONS`); a Google Play unlock works on the phone that bought it. Pro Yearly, Pro Lifetime and Pro Monthly are **retired**: they are no longer sold, but keys bought earlier keep working until they end (yearly) or for good (lifetime).
+
+Display prices live in `packages/finance-core/src/plan.ts`. Charged prices live in `apps/api/src/config/skus.ts` and Play Console. They must match.
 
 **Out of scope:** bank linking or account aggregation, naming investment products (regulated advice), user accounts, cloud sync, analytics.
 
@@ -120,7 +120,7 @@ The home page (v12, 11 Nov 2026) is a landing page only: it explains Finealth an
 | | Disclaimer | | `disclaimer` |
 
 ## 5.3 Look and feel
-Colours are CSS variables: light "Paper" and dark "Espresso". The page follows the device setting until the person picks a mode with the toggle; the choice is stored in `finealth.theme`. Fonts are Inter (text) and Fraunces (headings). Motion switches off under reduced motion. On phones under 640 px the bento grid becomes two columns and the market cards become a sideways rail.
+Colours are CSS variables: light "Paper" and dark "Espresso". The page follows the device setting until the person picks a mode with the toggle; the choice is stored in `finealth.theme`. Fonts are Inter (text) and Fraunces (headings). Premium motion (v11, REQ-031) uses only transform, colour and shadow, never hiding content: pages and card lists settle in one after another, changed numbers pop, the score ring draws itself, bars glide, the featured plan has a slow light round its border, primary buttons catch the light and FAQ answers open smoothly. All motion switches off under reduced motion and in print. **Print / PDF (REQ-030):** `@page { margin: 0 }` with the page padding on the body, so the browser prints no header or footer with the site address or date, and printed links never show their URL. On phones under 640 px the bento grid becomes two columns and the market cards become a sideways rail.
 
 # 6. Shared engine
 `packages/finance-core` holds every formula. It is pure, synchronous TypeScript with no DOM access, so the website, the Android app, the Worker and the Robot Framework engine bridge run the same code. Money inside loops is held in integer minor units (paise or cents) and rounded only at the end. Bad input (negative, `NaN`, infinite) counts as 0. Plans that cannot work return `feasible: false` with a plain-English reason instead of throwing. Every formula has a published source and golden unit tests. Details: LLD §4.
@@ -131,16 +131,17 @@ Colours are CSS variables: light "Paper" and dark "Espresso". The page follows t
 - **Screens.** Four tabs: **Health** (the health check), **Plan** (debt payoff, goals, retirement, prepayment), **Calculators** (the 36-tool catalogue the website uses plus SIP, lump sum, compound interest / FD, EMI, SWP and FIRE, with search) and **More** (Pro, currency, backup, restore, delete, legal links). The Warm Editorial colours follow the phone's light or dark setting.
 - **One engine.** Formulas, the calculator catalogue (`finance-core/catalog`), the example household (`examples.ts`) and the storage schema and validators (`schema.ts`) all come from `packages/finance-core`, so a web backup restores in the app.
 - **Local-first.** Inputs live in AsyncStorage under `finealth.v1.*`; the Pro record lives in the Android Keystore (expo-secure-store). App backup to Google is off (`allowBackup: false`).
-- **Pro.** Google Play Billing (expo-iap): subscription `pro` with base plans `monthly` and `yearly`, and one-time product `pro_lifetime`. The purchase token goes to `/api/v1/play/verify`; a website key goes to `/api/v1/licence/verify`. Pro turns on only when the returned token's Ed25519 signature verifies on the phone (`@noble/curves`, because Hermes has no WebCrypto Ed25519). The purchase is acknowledged only after that, so Google refunds anything that never verifies (§8).
+- **Pro.** Google Play Billing (expo-iap): consumable in-app product `pro_report` (pay per report). Older purchases of the retired subscription `pro` and product `pro_lifetime` are still verified. The purchase token goes to `/api/v1/play/verify`; a website key goes to `/api/v1/licence/verify`. Pro turns on only when the returned token's Ed25519 signature verifies on the phone (`@noble/curves`, because Hermes has no WebCrypto Ed25519). The purchase is acknowledged (and a `pro_report` purchase consumed, so it can be bought again) only after that, so Google refunds anything that never verifies (§8).
 - **Ads.** AdMob banners for free users only, one at the end of a screen below the result and disclaimer. Google's UMP consent message runs first; the SDK starts only if it allows ads. Pro users, and users whose licence is still being checked, never start the SDK.
 - **Testing.** Unit tests in `apps/mobile/__tests__` run in CI (no Android). Maestro flows in `tests/mobile/flows` run on an emulator or phone, never in GitHub Actions.
 
 # 8. Pro and licensing
 ## 8.1 Principles
 - The browser and the app are untrusted. Only the store (Razorpay or Google Play) proves a payment.
-- The Worker signs a Pro token only after the store confirms the purchase. The token is valid at most 7 days, so refunds and cancellations take effect within a week.
+- The Worker signs a Pro token only after the store confirms the purchase. The token is valid at most 7 days, so refunds and cancellations take effect within a week. A report unlock's token ends with its hour.
 - The browser never sends a price. `/checkout` reads it from `skus.ts`.
-- Nothing is stored on the server. The licence key is the Razorpay id of the purchase: `pay_…` for Lifetime, `sub_…` for Yearly. Razorpay notes `{ product: 'finealth', plan }` mark Finealth sales. The activation count lives in the payment's notes (`fh_activations`, at most 5 browsers).
+- Nothing is stored on the server, and no payment details are kept by Finealth (REQ-029). The licence key is the Razorpay payment id `pay_…` (report unlocks and older Lifetime keys) or `sub_…` (older Yearly keys). Razorpay notes `{ product: 'finealth', plan }` mark Finealth sales. The activation count lives in the payment's notes (`fh_activations`: 2 for a report unlock, 5 for older plans).
+- **Retention.** The browser or phone keeps the payment id and Pro token only while they are valid. A report unlock's record is deleted by the client itself when its hour ends, with no network call. Worker logs keep only a short fingerprint of the key and drop it after at most 3 days. Razorpay and Google keep their own payment records under their policies. The privacy page states this (`/privacy/` "How long we keep things").
 - No `localStorage` flag, success URL or unsigned claim ever grants Pro.
 
 ## 8.2 Buying on the web
@@ -150,29 +151,30 @@ sequenceDiagram
   participant W as Worker /api/v1
   participant R as Razorpay
   B->>W: POST /checkout {plan, currency}
-  W->>R: create order (Lifetime) or subscription (Yearly) at the server price
-  W-->>B: orderId or subscriptionId, public key id
+  W->>R: create order (pro_report) at the server price
+  W-->>B: orderId, public key id
   B->>R: Razorpay Checkout modal (card, UPI, net banking)
   R-->>B: payment id + signature
   B->>B: save ids as pending (finealth.pending.v1)
   B->>W: POST /checkout/confirm {ids, signature}
   W->>W: check HMAC signature
-  W->>R: read payment, order or subscription, check notes and refunds
-  W->>R: count activation in payment notes
-  W-->>B: signed 7-day token + licence key
+  W->>R: read payment and order, check notes, refunds, the start stamp and the 1-hour window
+  W->>R: count activation (and, on first delivery, the signed start stamp) in payment notes
+  W-->>B: signed token (ends 1 hour after first delivery) + payment ID
   B->>B: verify signature with public key, store finealth.pro.v1, unlock Pro, remove ads
 ```
 
 If the tab closes or the network drops after payment, the pending ids are retried on the next page loads. The buyer also sees the id to paste on Restore Pro. A paid purchase is never lost.
 
 ## 8.3 Restore and refresh
-- **Restore Pro** (`/pro/`): the person pastes the `pay_…` or `sub_…` id. The Worker checks it with Razorpay, counts an activation and returns a token.
+- **Restore Pro** (`/pro/`): the person pastes the `pay_…` id (or an older `sub_…` id). The Worker checks it with Razorpay, counts an activation and returns a token.
 - **Refresh**: on every page load the stored token is verified locally. When less than 2 days are left, the browser asks for a new token and sends the old one as proof, so a refresh does not count as a new activation.
 - **Outcomes**: refunded, invalid or ended means the licence is removed and a calm notice shows. A network error or outage keeps Pro while the old token is valid; after that the state is "unconfirmed" (no Pro features, no ads) and it retries every minute.
 - A device clock set back by more than an hour cannot keep an old token alive offline.
+- **Report unlocks are never refreshed.** While the hour runs the stored token is trusted offline; when it ends (or the token fails its signature check) the record is deleted and the notice "Your report unlock has ended and was removed from this browser." shows. The Worker refuses a report key whose hour is over with `403 expired`, before counting an activation.
 
-## 8.4 Android purchases (ready, not yet wired)
-`POST /api/v1/play/verify` takes `{ purchaseToken, productId, kind }`, reads the purchase from the Google Play Developer API v3 with a service account, and returns a token. Subscription `pro` has base plans `monthly` and `yearly`. The one-time product is `pro_lifetime`.
+## 8.4 Android purchases
+`POST /api/v1/play/verify` takes `{ purchaseToken, productId, kind }`, reads the purchase from the Google Play Developer API v3 with a service account, and returns a token. The product on sale is the consumable `pro_report` (`kind: "product"`, `PLAY_REPORT_PRODUCT_ID`). On its first delivery the Worker **acknowledges the purchase itself, before signing**, writing the signed start stamp into `developerPayload` (a failed acknowledge is a 503 and no token), so a delivered unlock can never be auto-refunded; the token ends 1 hour after that stamp. The app then consumes the purchase so it can be bought again; a delivered unlock whose hour is over is consumed too. A purchase still unacknowledged 72 hours after it was bought is refused and Google refunds it. A payload that is not our valid stamp is treated as delivered (403); an acknowledged purchase with no payload is a 503, never a guessed hour. That Google returns `developerPayload` after our acknowledge is confirmed only with mocks so far (NEEDS HUMAN device check, RSK-029). The retired subscription `pro` (base plans `monthly`, `yearly`) and product `pro_lifetime` are still verified for people who bought them.
 
 # 9. Ads and consent
 - Web ads are Google AdSense only. Publisher `ca-pub-1503863859594756`, listed in `/ads.txt`.
@@ -217,7 +219,7 @@ The Worker refuses a Razorpay key of the wrong mode. Each environment has its ow
 
 **Build-time variables (web, public):** `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_BASE`, `NEXT_PUBLIC_LICENCE_PUBLIC_KEY`, `NEXT_PUBLIC_ENV`, `NEXT_PUBLIC_RAZORPAY_ENABLED`, `NEXT_PUBLIC_KILL_SWITCHES`, `NEXT_PUBLIC_NOINDEX`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PLAY_URL`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_ADSENSE_CLIENT`, `NEXT_PUBLIC_ADSENSE_SLOT_TOP/MID/BOTTOM/CALCULATOR`, `NEXT_PUBLIC_AD_PLACEHOLDERS`. None of these may hold a secret.
 
-**Worker variables:** `ENVIRONMENT`, `RELEASE`, `CANONICAL_HOST`, `ALLOWED_ORIGINS`, `RAZORPAY_KEY_ID`, `RAZORPAY_PLAN_ID_YEARLY_INR`, `RAZORPAY_PLAN_ID_YEARLY_USD`, `RAZORPAY_PLAN_IDS_YEARLY_LEGACY`, `KILL_SWITCHES`, `MAX_ACTIVATIONS`, `PLAY_PACKAGE_NAME`, `PLAY_SUBSCRIPTION_ID`, `PLAY_LIFETIME_PRODUCT_ID`. **Worker secrets** (set with `wrangler secret put`, never in git): `LICENCE_SIGNING_KEY`, `RAZORPAY_KEY_SECRET`, `GOOGLE_PLAY_SA_KEY`.
+**Worker variables:** `ENVIRONMENT`, `RELEASE`, `CANONICAL_HOST`, `ALLOWED_ORIGINS`, `RAZORPAY_KEY_ID`, `RAZORPAY_PLAN_ID_YEARLY_INR`, `RAZORPAY_PLAN_ID_YEARLY_USD`, `RAZORPAY_PLAN_IDS_YEARLY_LEGACY`, `KILL_SWITCHES`, `MAX_ACTIVATIONS`, `PLAY_PACKAGE_NAME`, `PLAY_SUBSCRIPTION_ID`, `PLAY_LIFETIME_PRODUCT_ID`, `PLAY_REPORT_PRODUCT_ID`. **Worker secrets** (set with `wrangler secret put`, never in git): `LICENCE_SIGNING_KEY`, `RAZORPAY_KEY_SECRET`, `GOOGLE_PLAY_SA_KEY`.
 
 # 12. Security
 - Browser and app untrusted; Pro only from a signed, short-lived token (§8).
@@ -271,6 +273,8 @@ Each item follows `docs/standards/risks-and-issues.md`: how we tackle it, what w
 | NFR-012 | Load | Licence API p95 < 300 ms, errors < 1 % at 20 rps | k6 `tests/load/load.js` on staging only |
 | NFR-013 | Performance | CLS < 0.1 on the debt planner and home page at 412 px | Robot `Get Layout Shift` |
 | NFR-015 | Compliance | Tax rates carry a last-checked date under 12 months old | `RATES_LAST_CHECKED` = 9 Nov 2026, shown on every tax tool |
+| NFR-016 | Privacy | A report unlock leaves nothing behind: token exp − first delivery ≤ 3,600 s; the ended record is deleted on the device; logs keep only an 8-character key fingerprint | TC-N-PRIV-008, TC-A-LIC-010/011/013, TC-W-PRO-009, TC-M-PRO-018 |
+| NFR-017 | Compliance | The printed report carries 0 site-address strings | TC-N-CMPL-006 / TC-W-LEG-010, TC-M-HLT-003 |
 
 ## 15a. Requirements → design
 Every requirement in `docs/product-brief.md` §4 and where this HLD and the LLD design it. Test cases for each are in `docs/test-cases.md`.
@@ -303,6 +307,11 @@ Every requirement in `docs/product-brief.md` §4 and where this HLD and the LLD 
 | REQ-024 | One header and footer, skip link, stable layout | §5.1, §5.3 | §3.1 |
 | REQ-025 | Home page | §5.2 | §3.2 |
 | REQ-026 | Quick calculators page | §5.2 | §3.2a |
+| REQ-027 | Android app (Expo) | §7 | §7.1 |
+| REQ-028 | Pay per report | §1, §8 | §7, §8, §9 |
+| REQ-029 | No payment data kept, retention policy | §8.1 | §7, §10 |
+| REQ-030 | Print / PDF without the site address | §5.3 | §5 |
+| REQ-031 | Premium motion | §5.3 | §5 |
 
 # 16. QA architecture
 Testing follows the company standard `docs/standards/qa-architecture.md`, adopted from ClearFile on 10 Nov 2026. The main Claude session builds and fixes. Read-only reviewer agents in `.claude/agents/` plan, check and report with a fresh context. No agent edits files.

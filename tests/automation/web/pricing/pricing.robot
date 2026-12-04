@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation     Pricing and checkout (feature: Pricing, REQ-011 pricing and checkout, REQ-021 payment acknowledgement):
-...               plans and prices in ₹ and US$, the estimates-only acknowledgement, "Coming soon" while Razorpay is off,
+...               pay per report (one unlock = every Pro feature for 1 hour) in ₹ and US$, the estimates-only acknowledgement, "Coming soon" while Razorpay is off,
 ...               a paid checkout still being confirmed, and the page for a browser that already has Pro.
 ...               Real Razorpay test-mode purchases need a build with NEXT_PUBLIC_RAZORPAY_ENABLED=1 and a running API
 ...               (staging in Razorpay test mode): those tests skip unless the RAZORPAY_TEST environment variable is 1.
@@ -14,51 +14,46 @@ ${RZP}            %{RAZORPAY_TEST=}
 ${NO_RZP}         Needs Razorpay test mode: a build with NEXT_PUBLIC_RAZORPAY_ENABLED=1, the licence key and a running API (set RAZORPAY_TEST=1 and --base-url to that staging site)
 
 *** Test Cases ***
-TC-W-PRC-001 Plans and prices in rupees: Free ₹0, Yearly ₹199, Lifetime ₹499, Monthly only on Android
+TC-W-PRC-001 Pay per report in rupees: Free ₹0 and a ₹19 report unlock for 1 hour, no subscription
     [Tags]    sanity    regression    P1
     Open Finealth    /pricing/
-    Heading Should Contain    Free to check. Pro to plan.
+    Heading Should Contain    Free to check. Pay only when you need the report.
     Main Text Should Contain    Prices in Indian rupees, including GST.
     Element Attribute Value Should Be    xpath=//*[@data-testid="currency-toggle"]//button[normalize-space(.)="₹ INR"]    aria-pressed    true
     Main Text Should Contain    ₹0
-    Test Id Text Should Be    price-yearly    ₹199
-    Main Text Should Contain    per year · about ₹17 a month
-    Test Id Text Should Be    price-lifetime    ₹499
-    Main Text Should Contain    one payment, yours forever
-    Main Text Should Contain    Monthly (₹29 per month, cancel any time) is available in the Android app only
-    ${feat}=    Get Element Count    xpath=//main//h2[starts-with(normalize-space(.), "Pro · Yearly")]/following-sibling::ul/li
-    Should Be Equal As Integers    ${feat}    8    "Everything in Free, plus:" and the 7 Pro features
-    Main Text Should Contain    Retirement odds.
-    Evidence    Plans in rupees
+    Test Id Text Should Be    price-report    ₹19
+    Main Text Should Contain    one payment · every Pro feature for 1 hour
+    ${feat}=    Get Element Count    css=[data-testid="plan-report"] ul > li
+    Should Be Equal As Integers    ${feat}    9    "Everything in Free, plus for one hour:", the 7 Pro features and "No subscription."
+    Element Should Contain    css=[data-testid="plan-report"]    Nothing renews and we keep no payment details. Open it in up to 2 browsers.
+    Element Should Contain    css=[data-testid="how-report-works"]    Unlock when you want the report
+    Page Should Not Contain Element    css=[data-testid="buy-yearly"]
+    Page Should Not Contain Element    css=[data-testid="buy-lifetime"]
+    Evidence    Pay per report in rupees
 
-TC-W-PRC-002 Switching Pay in to US$ shows the international prices
+TC-W-PRC-002 Switching Pay in to US$ shows the international price
     [Tags]    regression    P2
     Open Finealth    /pricing/
     Click Element    xpath=//*[@data-testid="currency-toggle"]//button[normalize-space(.)="US$ USD"]
-    Test Id Text Should Be    price-yearly    US$7.99
-    Test Id Text Should Be    price-lifetime    US$19.99
+    Test Id Text Should Be    price-report    US$0.99
     Main Text Should Contain    Prices in US dollars.
     Main Text Should Contain    $0
-    Main Text Should Contain    Monthly (US$0.99 per month, cancel any time) is available in the Android app only
-    Element Should Contain    css=[data-testid="price-compare"]    US$7.99 a year
+    Element Should Contain    css=[data-testid="price-compare"]    US$0.99 a report
     Element Attribute Value Should Be    xpath=//*[@data-testid="currency-toggle"]//button[normalize-space(.)="US$ USD"]    aria-pressed    true
-    Evidence    Plans in US dollars
+    Evidence    Report unlock in US dollars
     Click Element    xpath=//*[@data-testid="currency-toggle"]//button[normalize-space(.)="₹ INR"]
-    Test Id Text Should Be    price-yearly    ₹199
+    Test Id Text Should Be    price-report    ₹19
 
-TC-W-PRC-003 While Razorpay is switched off both buy buttons are disabled "Coming soon", even after ticking the box
+TC-W-PRC-003 While Razorpay is switched off the unlock button is disabled "Coming soon", even after ticking the box
     [Tags]    regression    P1
     Open Finealth    /pricing/
-    Element Text Should Be    css=[data-testid="buy-yearly"]    Coming soon
-    Element Text Should Be    css=[data-testid="buy-lifetime"]    Coming soon
-    Element Should Be Disabled    css=[data-testid="buy-yearly"]
-    Element Should Be Disabled    css=[data-testid="buy-lifetime"]
+    Element Text Should Be    css=[data-testid="buy-report"]    Coming soon
+    Element Should Be Disabled    css=[data-testid="buy-report"]
     Get Network Requests
     Click Element    css=[data-testid="pay-ack-box"]
     Checkbox Should Be Selected    css=[data-testid="pay-ack-box"]
-    Element Should Be Disabled    css=[data-testid="buy-yearly"]
-    Element Should Be Disabled    css=[data-testid="buy-lifetime"]
-    Run Keyword And Ignore Error    Click Element    css=[data-testid="buy-lifetime"]
+    Element Should Be Disabled    css=[data-testid="buy-report"]
+    Run Keyword And Ignore Error    Click Element    css=[data-testid="buy-report"]
     Wait For Network Idle
     ${reqs}=    Get Network Requests
     ${rzp}=    Evaluate    [r['url'] for r in $reqs if 'razorpay' in r['url'] or '/api/v1/checkout' in r['url']]
@@ -86,27 +81,25 @@ TC-W-PRC-004 The estimates-only acknowledgement is unticked by default and links
     Wait Until Location Contains    /terms/
     Heading Should Contain    Terms of use
 
-TC-W-PRC-005 With checkout on, Buy stays disabled with a hint until the acknowledgement is ticked
+TC-W-PRC-005 With checkout on, Unlock stays disabled with a hint until the acknowledgement is ticked
     [Tags]    regression    integration    P1
     Skip If    '${RZP}' != '1'    ${NO_RZP}
     Open Finealth    /pricing/
     Checkbox Should Not Be Selected    css=[data-testid="pay-ack-box"]
-    Element Should Be Disabled    css=[data-testid="buy-yearly"]
-    Element Attribute Value Should Be    css=[data-testid="buy-yearly"]    title    Tick the box above the plans first
-    Element Text Should Be    css=[data-testid="buy-yearly"]    Buy yearly · ₹199
-    Element Text Should Be    css=[data-testid="buy-lifetime"]    Buy lifetime · ₹499
+    Element Should Be Disabled    css=[data-testid="buy-report"]
+    Element Attribute Value Should Be    css=[data-testid="buy-report"]    title    Tick the box above the plans first
+    Element Text Should Be    css=[data-testid="buy-report"]    Unlock my report · ₹19
     Page Should Not Contain Element    css=iframe.razorpay-checkout-frame
     Click Element    css=[data-testid="pay-ack-box"]
-    Element Should Be Enabled    css=[data-testid="buy-yearly"]
-    Element Should Be Enabled    css=[data-testid="buy-lifetime"]
-    Evidence    Buy enabled only after ticking
+    Element Should Be Enabled    css=[data-testid="buy-report"]
+    Evidence    Unlock enabled only after ticking
 
-TC-W-PRC-006 Buying Lifetime with a Razorpay test card switches Pro on and shows the licence key with Copy
+TC-W-PRC-006 Unlocking a report with a Razorpay test card switches Pro on for 1 hour and shows the payment ID with Copy
     [Tags]    regression    integration    P1
     Skip If    '${RZP}' != '1'    ${NO_RZP}
     Open Finealth    /pricing/
     Click Element    css=[data-testid="pay-ack-box"]
-    Click Element    css=[data-testid="buy-lifetime"]
+    Click Element    css=[data-testid="buy-report"]
     Wait Until Element Is Visible    css=iframe.razorpay-checkout-frame    30s
     Select Frame    css=iframe.razorpay-checkout-frame
     Wait Until Page Contains    Card    30s
@@ -117,12 +110,13 @@ TC-W-PRC-006 Buying Lifetime with a Razorpay test card switches Pro on and shows
     Click Element    xpath=//button[contains(., "Pay")]
     Unselect Frame
     Wait Until Element Is Visible    css=[data-testid="checkout-success"]    120s
-    Element Should Contain    css=[data-testid="checkout-success"]    Pro is active.
+    Element Should Contain    css=[data-testid="checkout-success"]    Your report is unlocked.
+    Element Should Contain    css=[data-testid="checkout-success"]    for the next hour
     ${key}=    Get Text    css=[data-testid="licence-key-display"]
     Should Match Regexp    ${key}    ^pay_[A-Za-z0-9]{8,40}$
     Element Should Be Visible    css=[data-testid="copy-key"]
     Pro Badge Should Show
-    Evidence    Paid with a test card: Pro on, key ${key}
+    Evidence    Paid with a test card: report unlocked, payment ID ${key}
 
 TC-W-PRC-007 A paid checkout that was never confirmed is kept and shown on Restore Pro on the next visit
     [Tags]    regression    P2
@@ -136,26 +130,29 @@ TC-W-PRC-007 A paid checkout that was never confirmed is kept and shown on Resto
     Should Contain    ${p}    pay_PendTest12345
     Evidence    Pending payment shown with its ID; kept while the API cannot confirm it
 
-TC-W-PRC-008 Pro already active: no acknowledgement box and both buttons read "Pro is active"
+TC-W-PRC-008 Pro already active: no acknowledgement box and the unlock button reads "Pro is active"
     [Tags]    regression    P2
     Open Finealth Pro    /pricing/
     Page Should Not Contain Element    css=[data-testid="pay-ack"]
     ${n}=    Get Element Count    xpath=//main//span[@aria-disabled="true" and normalize-space(.)="Pro is active"]
-    Should Be Equal As Integers    ${n}    2
-    Page Should Not Contain Element    css=[data-testid="buy-yearly"]
+    Should Be Equal As Integers    ${n}    1
+    Page Should Not Contain Element    css=[data-testid="buy-report"]
     Main Text Should Contain    Pro is active in this browser.
     Evidence    Pricing with Pro active
 
-TC-W-PRC-009 Price comparison and questions are shown with the same prices
+TC-W-PRC-009 Price comparison and questions are shown with the same price, incl. pay per report and payment details
     [Tags]    regression    P3
     Open Finealth    /pricing/
     ${rows}=    Get Element Count    css=[data-testid="price-compare"] .stat
-    Should Be Equal As Integers    ${rows}    4
+    Should Be Equal As Integers    ${rows}    3
     Element Should Contain    css=[data-testid="price-compare"]    checked 9 November 2026
-    Element Should Contain    css=[data-testid="price-compare"]    ₹199 a year
-    Element Should Contain    css=[data-testid="price-compare"]    or ₹499 for life
+    Element Should Contain    css=[data-testid="price-compare"]    ₹19 a report
+    Element Should Contain    css=[data-testid="price-compare"]    only when you need one
     ${q}=    Get Element Count    css=main dl dt
-    Should Be Equal As Integers    ${q}    6
+    Should Be Equal As Integers    ${q}    8
+    Main Text Should Contain    How does pay per report work?
+    Main Text Should Contain    Do you keep my payment details?
+    Main Text Should Contain    Is there anything to cancel?
     Main Text Should Contain    Is this financial advice?
     Main Text Should Contain    It does not recommend products or tell you what to buy.
     Evidence    Comparison and questions

@@ -985,5 +985,26 @@
   "Automation Script": "tests/automation/web/prepay/prepay.robot :: TC-W-PRE-006",
   "Status": "Not run",
   "Remarks / old TC ID": "Found a bug (the rounded EMI left a few paise, so a 12-month loan showed 13 months), fixed 10 Nov 2026: the last instalment clears the balance; unit twin planning.test.ts"
+ },
+ {
+  "TC ID": "TC-W-HLT-012",
+  "Feature": "Health Check",
+  "Platform": "Web",
+  "Test Type": "Functional",
+  "Scenario": "Positive",
+  "Test Case Description": "Premium motion: a changed figure pulses once, the score ring glides, and reduced motion turns it all off",
+  "REQ / NFR": "REQ-031, REQ-023",
+  "Priority": "P2",
+  "Sanity": "N",
+  "Regression": "Y",
+  "Integration": "N",
+  "Preconditions": "Website open in Chrome at /health-check/, fresh browser storage (example household), currency INR, free plan",
+  "Test Data": "Emergency savings 600000; then prefers-reduced-motion: reduce",
+  "Steps": "1. Read the heading figure's animation and the ring's transition\n2. Change emergency savings to 600000\n3. Read the score's animation and the figure's opacity\n4. Reopen with reduced motion and read the animation duration",
+  "Expected Result": "1. animation value-pop; transition includes stroke-dashoffset\n2. The score changes\n3. animation value-pop; opacity 1 (never transparent)\n4. Under 0.001 s",
+  "Automatable": "Y",
+  "Automation Script": "tests/automation/web/health/health.robot :: TC-W-HLT-012",
+  "Status": "Not run",
+  "Remarks / old TC ID": "New case (premium motion v11, 4 Dec 2026)"
  }
 ]

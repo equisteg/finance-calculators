@@ -48,10 +48,10 @@ TC-N-CMPL-003 Every statutory tax tool shows "Rates last checked" with a date no
     ${age}=    Days Since ISO Date    ${iso}
     Should Be True    0 <= ${age} <= 365    RATES_LAST_CHECKED ${iso} is ${age} days old (limit 365)
     ${label}=    Evaluate    __import__('datetime').date.fromisoformat($iso).strftime('%-d %B %Y')
-    ${catalog}=    Read Repo File    apps/web/src/lib/toolCatalog.ts
+    ${catalog}=    Read Repo File    packages/finance-core/src/catalog.ts
     ${count}=    Evaluate    $catalog.count('statutory: true')
     ${listed}=    Get Length    ${STATUTORY_TOOLS}
-    Should Be Equal As Integers    ${count}    ${listed}    toolCatalog.ts has ${count} statutory tools, the test lists ${listed}
+    Should Be Equal As Integers    ${count}    ${listed}    catalog.ts has ${count} statutory tools, the test lists ${listed}
     Open Finealth    /tools/
     Main Text Should Contain    ${label}
     FOR    ${slug}    IN    @{STATUTORY_TOOLS}

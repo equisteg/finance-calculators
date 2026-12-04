@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, type PointerEvent, type ReactNode } from 'react';
-import { exampleHealth, financialHealth, FREE_LIMITS, PLAN_PRICES, PRO_FEATURES, WORLD_VAT_RATES } from '@finealth/finance-core';
+import { exampleHealth, financialHealth, FREE_LIMITS, PRO_FEATURES, REPORT_PRICE, WORLD_VAT_RATES } from '@finealth/finance-core';
 import { AREA_ICON, GlassIcon, toolIcon, type GlyphName, type Tone } from '../GlassIcon';
 import { TOOLS } from '@/lib/toolCatalog';
 import { ScoreRing, Stat, useMoney } from '../ui';
@@ -34,7 +34,7 @@ const TRUST: Array<{ icon: GlyphName; tone: Tone; text: string }> = [
   { icon: 'shield', tone: 'emerald', text: 'No login, no bank link' },
   { icon: 'calculator', tone: 'cyan', text: `${TOOLS.length}+ free calculators` },
   { icon: 'globe', tone: 'sky', text: `Tax for 7 countries, VAT for ${Object.keys(WORLD_VAT_RATES).length}` },
-  { icon: 'gem', tone: 'amber', text: 'Pro from ₹17 a month' },
+  { icon: 'gem', tone: 'amber', text: 'Pro report ₹19, no subscription' },
 ];
 
 /** Landing hero: what Finealth does, two clear actions, and a live example result built by the real engine. */
@@ -42,9 +42,8 @@ export function HomeHero() {
   const { currency, money } = useMoney();
   const report = useMemo(() => financialHealth(exampleHealth(currency), money), [currency, money]);
   const top = report.actions[0];
-  const yearly = PLAN_PRICES.find((p) => p.plan === 'pro_yearly');
   const trust = TRUST.map((t) =>
-    t.icon === 'gem' && yearly ? { ...t, text: currency === 'INR' ? 'Pro from ₹17 a month' : `Pro ${yearly.intl} a year` } : t
+    t.icon === 'gem' ? { ...t, text: `Pro report ${currency === 'INR' ? REPORT_PRICE.inr : REPORT_PRICE.intl}, no subscription` } : t
   );
 
   return (
@@ -336,10 +335,7 @@ const FREE_LIST = [
 /** Free and Pro side by side, with the price for the visitor's currency. */
 export function FreeVsPro() {
   const { currency } = useMoney();
-  const price = (plan: string) => {
-    const p = PLAN_PRICES.find((x) => x.plan === plan);
-    return p ? (currency === 'INR' ? p.inr : p.intl) : '';
-  };
+  const price = currency === 'INR' ? REPORT_PRICE.inr : REPORT_PRICE.intl;
   return (
     <section aria-labelledby="plans-title" data-testid="free-vs-pro">
       <SectionHead
@@ -347,7 +343,7 @@ export function FreeVsPro() {
         eyebrow="Free and Pro"
         title="Free to start,"
         accent="Pro when you plan"
-        lede="Everything you need to see where you stand is free. Pro adds the full plan built on your own numbers, with no ads."
+        lede="Everything you need to see where you stand is free. Pay only when you want the full report: one payment opens every Pro feature for an hour, with no ads and no subscription."
       />
       <div className="plans-grid">
         <div className="card p-6 sm:p-7 grid gap-5" data-testid="plan-free">
@@ -364,14 +360,13 @@ export function FreeVsPro() {
             Start free
           </Link>
         </div>
-        <div className="card plan-pro p-6 sm:p-7 grid gap-5" data-testid="plan-pro">
+        <div className="card plan-pro plan-glow p-6 sm:p-7 grid gap-5" data-testid="plan-pro">
           <div className="flex items-baseline justify-between gap-3 flex-wrap">
             <h3 className="text-[17px] font-semibold text-white m-0 flex items-center gap-2">
               Pro <span className="pill pill-pro !text-[10px]">No ads</span>
             </h3>
             <span className="text-sm text-zinc-400">
-              <b className="font-serif text-3xl font-medium text-white" data-testid="plan-pro-price">{price('pro_yearly')}</b> a year · or{' '}
-              {price('pro_lifetime')} once
+              <b className="font-serif text-3xl font-medium text-white" data-testid="plan-pro-price">{price}</b> a report · no subscription
             </span>
           </div>
           <ul className="tick-list tick-pro content-start">
@@ -382,7 +377,7 @@ export function FreeVsPro() {
             ))}
           </ul>
           <Link href="/pricing/" className="btn btn-primary justify-self-start" data-testid="plans-pricing">
-            See plans and prices
+            How pay per report works
           </Link>
         </div>
       </div>
@@ -415,7 +410,7 @@ export function PrivacyPromise() {
 }
 
 export const FAQ: Array<{ q: string; a: string }> = [
-  { q: 'Is Finealth free?', a: 'Yes. Every calculator, the health score with your top priority, and the debt, goal, retirement and prepayment planners are free with ads. Pro is optional and removes the ads.' },
+  { q: 'Is Finealth free?', a: 'Yes. Every calculator, the health score with your top priority, and the debt, goal, retirement and prepayment planners are free with ads. Pro is optional: pay per report when you want the full plan, with no ads and no subscription.' },
   { q: 'Where are my numbers stored?', a: 'Only in this browser, on this device. None of your financial numbers is sent to a server. Use Back up on My Plan to keep a copy or move it to another device.' },
   { q: 'How is the health score worked out?', a: 'Six rules of thumb: savings rate, emergency fund, loan payments, costly debt, retirement savings and insurance. Each rule gives points, and the score is the total out of 100.' },
   { q: 'Is this financial advice?', a: 'No. Finealth gives estimates and general rules of thumb from the numbers you enter. It does not recommend any product. Check important decisions with a qualified professional.' },

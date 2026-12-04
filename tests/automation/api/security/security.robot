@@ -49,6 +49,6 @@ TC-A-SEC-005 The sixth verify or checkout from one address within a minute gets 
     Lists Should Be Equal    ${first5}    ${ok}
     API Error Should Be    ${r}    429    rate_limited
     Should Be Equal    ${r}[headers][retry-after]    60
-    ${c}=    Call API With    POST    /api/v1/checkout    {"plan": "pro_lifetime", "currency": "INR"}    order_created    repeat=6
+    ${c}=    Call API With    POST    /api/v1/checkout    {"plan": "pro_report", "currency": "INR"}    order_created    repeat=6
     Should Be Equal As Integers    ${c}[statuses][4]    200
     Should Be Equal As Integers    ${c}[statuses][5]    429

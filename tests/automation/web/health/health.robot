@@ -195,3 +195,30 @@ TC-W-HLT-011 No health insurance lowers the score and moves insurance to the top
     Test Id Should Contain    health-actions    1. Close your insurance gaps
     Test Id Should Contain    health-actions    +12 pts
     Evidence    Health cover No: 67, insurance first
+
+TC-W-HLT-012 Premium motion: a changed figure pulses once, the score ring glides, and reduced motion turns it all off
+    [Tags]    regression    P2
+    Open Finealth    /health-check/
+    ${anim}=    Execute Javascript    return getComputedStyle(document.querySelector('[data-testid="tool-kpis"] .kpi b')).animationName
+    Should Be Equal    ${anim}    value-pop
+    ${ring}=    Execute Javascript    return getComputedStyle(document.querySelector('.ring-arc')).transitionProperty
+    Should Contain    ${ring}    stroke-dashoffset
+    ${before}=    Execute Javascript    return document.querySelector('[data-testid="health-score"]').textContent.trim()
+    Set Field    in-fund    600000
+    Wait Until Keyword Succeeds    5x    0.3s    Score Should Differ From    ${before}
+    ${after}=    Execute Javascript    return getComputedStyle(document.querySelector('[data-testid="health-score"]')).animationName
+    Should Be Equal    ${after}    value-pop
+    ${opacity}=    Execute Javascript    return getComputedStyle(document.querySelector('[data-testid="tool-kpis"] .kpi b')).opacity
+    Should Be Equal    ${opacity}    1    Animated figures must never be transparent
+    Evidence    Figures pulse after an edit
+    Close Finealth
+    Open Finealth    /health-check/    reduced_motion=True
+    ${d}=    Execute Javascript    return parseFloat(getComputedStyle(document.querySelector('[data-testid="tool-kpis"] .kpi b')).animationDuration)
+    Should Be True    ${d} < 0.001    Reduced motion still animates (${d}s)
+    Evidence    Reduced motion: no animation
+
+*** Keywords ***
+Score Should Differ From
+    [Arguments]    ${before}
+    ${now}=    Execute Javascript    return document.querySelector('[data-testid="health-score"]').textContent.trim()
+    Should Not Be Equal    ${now}    ${before}

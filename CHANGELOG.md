@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — 2026-12-04
+### Changed
+- **Pay per report replaces subscriptions** (REQ-028, founder decision 4 Dec 2026). One payment of ₹19 / US$0.99 unlocks every Pro feature for one hour from the moment of payment, on the web (Razorpay order `pro_report`) and on Android (Play consumable `pro_report`, consumed after the server check so it can be bought again). The hour is counted from the store's own payment time, so the Worker stays stateless and re-sending a key can never extend it; one payment opens 2 browsers or phones. Pro Yearly, Lifetime and Monthly are no longer sold; keys bought earlier keep working (`/checkout` now refuses them with 400).
+- Pricing, home, Restore Pro, Privacy, Terms and Refund pages, the Android Pro screen, the user manual, HLD and LLD describe pay per report. Legal pages updated 4 December 2026.
+- **Premium motion** (REQ-031): pages and card lists settle in one after another, changed numbers pop, the score ring draws itself, bars glide, the featured plan has a slow light round its border, primary buttons catch the light, notices slide in and FAQ answers open smoothly (web); cards rise in, buttons press, stats and the score pulse and bars glide (Android). Transform and colour only; everything is off under reduced motion and in print.
+- Next.js 16.4.4 → 16.4.6 (security advisories in ≤ 16.4.4 stopped the build).
+- Lockfile refresh for 13 new dependency advisories that failed the CI `security` job (cross-spawn 7.1.2, dompurify 3.5.1, glob 14.0.7, minimatch 11.0.10, node-forge 1.4.4, terser 5.51.4, ws 7.5.14 / 8.23.1); root `overrides` lifts the exact `ws@8.21.0` pin in miniflare (dev only). `npm audit`: 0 vulnerabilities.
+### Added
+- **Retention policy** (REQ-029): Privacy → "How long we keep things". No payment details are kept by Finealth; a report unlock's payment ID and token are deleted from the browser or phone by the app itself when the hour ends (no network call, notice "Your report unlock has ended and was removed from this browser."); Worker logs keep only a key fingerprint for at most 3 days.
+- Test cases TC-W-PRO-009, TC-W-LEG-009/010, TC-W-HLT-012, TC-A-LIC-010/011/012, TC-A-PLAY-005, TC-M-PRO-018, TC-N-PRIV-008, TC-N-CMPL-006 with Robot, unit and Maestro automation; report-unlock test tokens in `tests/automation/tools/build-pro-site.mjs`.
+### Changed (specialist review round 1)
+- A report unlock's hour now starts when Pro is first delivered, not at payment: a slow confirm, a closed tab or a pending Google Play payment keeps the full hour (first use within 72 hours, otherwise refunded). The start time is a signed stamp in the store's own record (Razorpay payment notes, Play `developerPayload`), so the Worker stays stateless and a key can never be stretched.
+- Google Play report unlocks are acknowledged by the Worker before Pro is granted (no free unlocks through a blocked consume); the app consumes delivered unlocks, including ones whose hour is over, so the next unlock can always be bought.
+- Every page shows "Pro report open until <time>" during an unlock and a print-or-export reminder in the last 5 minutes; when the hour ends no ad appears on the page being read (web until the next page, app until the next start).
+- Privacy policy covers the Android app (AdMob, app storage, Keystore) and states exactly which notes are written to the Razorpay record; Terms and Refund explain the 2-browser (web) / one-phone (Play) rule, the 72-hour first-use window and Google Play refunds.
+- Android: only Google Play's own price is shown and Buy waits for it; neutral payment-ID wording; "Open your full report" after unlocking; one shared reduce-motion reading.
+- Reduced motion also stops looping animations; the pricing button's shine replays on hover; loading skeletons keep their pulse; success box says "Your payment ID".
+### Changed (specialist review round 2)
+- An unlock stamp that cannot be checked is treated as already delivered (never a fresh hour); a Worker without its verifier answers 503; a Play purchase acknowledged without our stamp answers 503 instead of guessing.
+- The Android app shows "Pro report open until" and the 5-minute warning on every screen (shared rule `reportEndingSoon`); the warning is announced once.
+### Fixed
+- **PDF without our address** (REQ-030): Print / save PDF no longer prints the browser's header and footer (site address, title, date): `@page { margin: 0 }` with the margin moved to the page body; printed links never show their URL and the skip link is hidden.
+- TC-N-CMPL-003 read the calculator catalogue from its old path (`apps/web/src/lib/toolCatalog.ts`); it now reads `packages/finance-core/src/catalog.ts`.
+
 ## Unreleased — 2026-11-14
 ### Added
 - One-click GitHub Action **Create licence keys** (`.github/workflows/licence-keys.yml`): creates the Pro token key pair inside GitHub, stores the private key as the Worker secret `LICENCE_SIGNING_KEY` without printing it, and shows the public key to copy into `LICENCE_PUBLIC_KEY_STAGING` or `LICENCE_PUBLIC_KEY_PRODUCTION` (deploy reads one per environment, falling back to the old `LICENCE_PUBLIC_KEY`). Refuses to replace an existing key unless "replace" is ticked (production also needs a typed confirmation and a release approver), stops if the Worker cannot be read, and installs only wrangler without install scripts.

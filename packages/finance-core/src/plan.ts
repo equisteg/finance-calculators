@@ -18,7 +18,7 @@ export const FREE_LIMITS = {
 } as const;
 
 export const PRO_FEATURES = [
-  { id: 'no-ads', title: 'No ads', detail: 'No ad scripts load at all.' },
+  { id: 'no-ads', title: 'No ads', detail: 'No ad scripts load while your report is unlocked.' },
   { id: 'health-report', title: 'Full health report', detail: 'All six pillars explained, every action ranked, printable as PDF.' },
   { id: 'debt-pro', title: 'Debt planner Pro', detail: 'Unlimited debts, month-by-month schedule and extra-payment what-ifs.' },
   { id: 'goals-pro', title: 'Unlimited goals', detail: 'Plan every goal from one budget, in priority order, with yearly step-ups.' },
@@ -35,15 +35,26 @@ export interface PlanPrice {
   inr: string;
   intl: string;
   note: string;
-  /** Monthly is sold only on Google Play: fixed web checkout fees would eat most of a ₹29 sale. */
-  androidOnly?: boolean;
 }
 
-export const PLAN_PRICES: PlanPrice[] = [
-  { plan: 'pro_monthly', label: 'Monthly', inr: '₹29', intl: 'US$0.99', note: 'per month, cancel any time', androidOnly: true },
-  { plan: 'pro_yearly', label: 'Yearly', inr: '₹199', intl: 'US$7.99', note: 'per year · about ₹17 a month' },
-  { plan: 'pro_lifetime', label: 'Lifetime', inr: '₹499', intl: 'US$19.99', note: 'one payment, yours forever' },
-];
+/**
+ * Pay per report (founder decision 4 Dec 2026): no subscriptions, nothing to cancel, no payment details kept by us.
+ * One payment unlocks every Pro feature for an hour (REPORT_UNLOCK_SECONDS) from its first delivery: on the web in up to
+ * REPORT_MAX_ACTIVATIONS browsers, on Android on the phone that bought it.
+ * Same price on the web (Razorpay order) and Android (Google Play consumable `pro_report`).
+ */
+export const REPORT_PRICE: PlanPrice = { plan: 'pro_report', label: 'Report unlock', inr: '₹19', intl: 'US$0.99', note: 'one payment · every Pro feature for 1 hour' };
+
+/** Every plan on sale. */
+export const PLAN_PRICES: PlanPrice[] = [REPORT_PRICE];
+
+/** Names of plans bought before 4 Dec 2026 (no longer sold; those purchases keep working until they end). */
+export const PLAN_LABELS: Record<ProPlan, string> = {
+  pro_report: 'Pro report unlock',
+  pro_monthly: 'Pro Monthly (retired plan)',
+  pro_yearly: 'Pro Yearly (retired plan)',
+  pro_lifetime: 'Pro Lifetime (retired plan)',
+};
 
 /** How many items a free user may use; Pro has no limit. */
 export const limitFor = (key: keyof typeof FREE_LIMITS, pro: boolean): number => (pro ? Infinity : FREE_LIMITS[key]);

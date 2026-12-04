@@ -1,21 +1,23 @@
-// POST /api/v1/checkout          — creates a Razorpay order (lifetime) or subscription (yearly) at the SERVER's price.
+// POST /api/v1/checkout          — creates a one-time Razorpay order for a report unlock at the SERVER's price.
+//                                  Pay per report only: no subscriptions are created any more (4 Dec 2026).
 // POST /api/v1/checkout/confirm  — checks the Checkout signature, then the payment with Razorpay, and returns the first
-//                                  Pro token plus the buyer's licence key (pay_… or sub_…). Counts as activation #1,
-//                                  once per payment (notes.fh_confirmed), so a retried confirm does not count again.
-//                                  An `authorized` (not yet captured) lifetime payment of OUR order is captured here.
-// Nothing is stored: the order/subscription notes `{ product: 'finealth', plan }` are how verify recognises our sales.
+//                                  Pro token plus the buyer's key (pay_…). Counts as activation #1, once per payment
+//                                  (notes.fh_confirmed), so a retried confirm does not count again.
+//                                  An `authorized` (not yet captured) payment of OUR order is captured here.
+//                                  Still accepts a retired yearly subscription's confirm (a checkout opened before the
+//                                  switch and paid after it).
+// Nothing is stored: the order notes `{ product: 'finealth', plan }` are how verify recognises our sales.
 import { Hono } from 'hono';
 import { licenceKeyHash } from '../../../../packages/finance-core/src/licence.ts';
 import type { AppEnv } from '../env.ts';
-import { CURRENCIES, PRODUCT_NOTE, SKUS, WEB_PLANS, YEARLY_TOTAL_COUNT, type Currency, type WebPlan } from '../config/skus.ts';
-import { configured, HttpError, readJsonObject, unavailable } from '../lib/http.ts';
+import { CURRENCIES, PRODUCT_NOTE, SKUS, WEB_PLANS, type Currency, type WebPlan } from '../config/skus.ts';
+import { HttpError, readJsonObject } from '../lib/http.ts';
 import { razorpay, requireRazorpay, upstreamUnavailable, verifySignature } from '../lib/razorpay.ts';
 import { logLine, sha256Hex } from '../lib/scrub.ts';
 import { issueToken, requireSigner } from '../lib/signing.ts';
 import { resolveRazorpayKey } from './licence.ts';
 
 export const INVALID_PAYMENT_MESSAGE = 'We could not confirm this payment.';
-export const INTERNATIONAL_DISABLED_MESSAGE = 'International payments are not enabled yet.';
 export const CHECKOUT_PAUSED_MESSAGE = 'Buying Pro is paused for a short while. Please try again later.';
 /** KILL_SWITCHES contains `checkout` → new checkouts answer 503. Never applies to /confirm or /licence/verify. */
 const checkoutKilled = (v: string | undefined) => (v ?? '').split(',').some((s) => s.trim() === 'checkout');
@@ -36,7 +38,7 @@ checkout.post('/', async (c) => {
   const body = await readJsonObject(c);
   const { plan, currency } = body;
   if (typeof plan !== 'string' || !WEB_PLANS.includes(plan as WebPlan)) {
-    throw new HttpError(400, 'invalid_request', 'Choose a plan: pro_yearly or pro_lifetime.');
+    throw new HttpError(400, 'invalid_request', 'Choose a plan: pro_report.');
   }
   if (typeof currency !== 'string' || !CURRENCIES.includes(currency as Currency)) {
     throw new HttpError(400, 'invalid_request', 'Choose a currency: INR or USD.');
@@ -51,33 +53,15 @@ checkout.post('/', async (c) => {
   const notes = { product: PRODUCT_NOTE, plan: webPlan };
   const fail = (e: unknown) => upstreamUnavailable(e, { rid, evt: 'checkout', plan: webPlan, currency: cur });
 
-  if (webPlan === 'pro_lifetime') {
-    let order: { id?: string };
-    try {
-      order = await razorpay<{ id?: string }>(cfg, 'POST', '/orders', { amount, currency: cur, receipt: randomReceipt(), notes });
-    } catch (e) {
-      throw fail(e);
-    }
-    if (typeof order.id !== 'string' || !order.id.startsWith('order_')) throw fail(null);
-    logLine({ rid, evt: 'checkout', plan: webPlan, currency: cur, result: 'order_created' });
-    return c.json({ provider: 'razorpay', keyId: cfg.keyId, plan: webPlan, currency: cur, amount, orderId: order.id, name: 'Finealth', description: sku.description });
-  }
-
-  const planId = cur === 'USD' ? c.env.RAZORPAY_PLAN_ID_YEARLY_USD : c.env.RAZORPAY_PLAN_ID_YEARLY_INR;
-  if (!configured(planId)) {
-    logLine({ rid, evt: 'checkout', plan: webPlan, currency: cur, result: 'plan_missing' });
-    if (cur === 'USD') throw new HttpError(503, 'unavailable', INTERNATIONAL_DISABLED_MESSAGE);
-    throw unavailable();
-  }
-  let sub: { id?: string };
+  let order: { id?: string };
   try {
-    sub = await razorpay<{ id?: string }>(cfg, 'POST', '/subscriptions', { plan_id: planId, total_count: YEARLY_TOTAL_COUNT, customer_notify: true, notes });
+    order = await razorpay<{ id?: string }>(cfg, 'POST', '/orders', { amount, currency: cur, receipt: randomReceipt(), notes });
   } catch (e) {
     throw fail(e);
   }
-  if (typeof sub.id !== 'string' || !sub.id.startsWith('sub_')) throw fail(null);
-  logLine({ rid, evt: 'checkout', plan: webPlan, currency: cur, result: 'subscription_created' });
-  return c.json({ provider: 'razorpay', keyId: cfg.keyId, plan: webPlan, currency: cur, amount, subscriptionId: sub.id, name: 'Finealth', description: sku.description });
+  if (typeof order.id !== 'string' || !order.id.startsWith('order_')) throw fail(null);
+  logLine({ rid, evt: 'checkout', plan: webPlan, currency: cur, result: 'order_created' });
+  return c.json({ provider: 'razorpay', keyId: cfg.keyId, plan: webPlan, currency: cur, amount, orderId: order.id, name: 'Finealth', description: sku.description });
 });
 
 const PAY_ID = /^pay_[A-Za-z0-9]{8,40}$/;

@@ -1,7 +1,7 @@
 # Product Brief — Finealth
 
 ## 1. Product idea
-A private money check-up: a financial health score out of 100 in two minutes, then a plan for debts, goals and retirement. No login, no bank link, nothing leaves the device. Free with ads; Pro for the full plan and no ads.
+A private money check-up: a financial health score out of 100 in two minutes, then a plan for debts, goals and retirement. No login, no bank link, nothing leaves the device. Free with ads; Pro for the full plan and no ads, sold pay per report (one payment unlocks every Pro feature for an hour, no subscription; founder decision 4 Dec 2026).
 
 ## 1b. Category
 **Finance** (`docs/standards/product-categories.md` §1). Red lines respected: no lending, no money movement, no personalised investment advice or product recommendations.
@@ -44,6 +44,10 @@ Every REQ has test cases in `tests/cases/test-cases.xlsx` (sheet Test Cases; rea
 | REQ-025 | Home page, a landing page only (no calculator inputs): hero with a live score card, planners, how it works, popular calculators, a quick calculators card, Free vs Pro, privacy promise, questions and a final call to action |
 | REQ-026 | Quick calculators page (/quick-calculators/): honest market reference values with their history and the quick calculators for the visitor's country (moved off the home page, founder request 11 Nov 2026) |
 | REQ-027 | Android app built with Expo (React Native) on the shared engine: health check, the four planners and every calculator as native screens, the same free limits, Pro through Google Play Billing or a website licence key, AdMob with Google's consent message for free users only (founder request 11 Nov 2026, closes RSK-002) |
+| REQ-028 | Pay per report (founder decision 4 Dec 2026): Pro is sold only as a one-time report unlock, ₹19 / US$0.99 on the web (Razorpay order) and in the Android app (Google Play consumable `pro_report`), that opens every Pro feature for 1 hour from its first delivery (which must happen within 72 hours of paying; an unused payment is refunded), in up to 2 browsers for a website payment or on the buying phone for a Google Play unlock, then ends by itself. The price and the numbers here await the founder's confirmation (PROGRESS NEEDS HUMAN 0). No subscription, nothing to cancel. Monthly, Yearly and Lifetime are no longer sold; purchases made before 4 Dec 2026 keep working until they end |
+| REQ-029 | No payment data kept by us, with a retention policy: no database; the Worker keeps nothing; logs keep an 8-character fingerprint of the payment ID for at most 3 days; the browser or phone deletes an ended report unlock automatically; Razorpay and Google Play are the only payment records. Stated on the Privacy page ("How long we keep things") |
+| REQ-030 | Printed or saved PDF reports carry no site address: the browser's own header and footer (URL, title, date) are not printed, links print without their address, and the Android report has no URL |
+| REQ-031 | Premium motion (v11): cards settle in, values that change pulse once, the score ring draws itself and glides to a new score, bars grow to their width, the featured plan has a slow light round its border, primary buttons catch the light; transform and colour only (content never transparent), no layout shift, off with reduced motion and in print; the Android app has the same entrances, press feedback and value pulses |
 
 ## 4b. Non-functional requirements
 Every NFR has a measurable threshold and at least one non-functional test case.
@@ -65,6 +69,8 @@ Every NFR has a measurable threshold and at least one non-functional test case.
 | NFR-013 | Performance | Layout stability on the debt planner and home pages (phone 412 px) | CLS < 0.1 |
 | NFR-015 | Compliance | Statutory rates carry a last-checked date no older than 12 months | Date shown on every tax tool; yearly re-check issue |
 | NFR-014 | — | **Retired** (number not used) | — |
+| NFR-016 | Privacy | A report unlock leaves nothing behind after its hour | Expired record deleted from the device when the hour ends (or on the next open); token exp − first delivery ≤ 3,600 s whatever is re-sent; logs keep only an 8-character key fingerprint |
+| NFR-017 | Compliance | Printed health report carries no site address | 0 occurrences of the site host, "http" or "www." in the PDF text |
 
 ## 5. Data entities & storage
 `HealthInput`, `Debt[]`, `Goal[]`, `RetirementInput`, `Snapshot[]` in browser `localStorage` (`finealth.v1.*`); Pro licence record `finealth.pro.v1`. Nothing on the server.
@@ -88,7 +94,7 @@ AdSense: finance tools allowed; ads kept outside results. Play: no financial-ser
 | # | Assumption | Why |
 |---|---|---|
 | A1 | "Our repo template" = Equisteg template v4 as used by InvoiceKit | Newest, most complete company repo |
-| A2 | Same Pro prices as InvoiceKit | Shared payment code and Razorpay setup |
+| A2 | Same Pro prices as InvoiceKit (**superseded 4 Dec 2026**: pay per report, REQ-028) | Shared payment code and Razorpay setup |
 | A3 | Keep Capacitor mobile for this release | Avoid breaking the existing Android app; Expo port next (**superseded 11 Nov 2026**: the Expo app replaced it, REQ-027) |
 | A4 | Keep app id `com.tezech.finealth` | It may already be on Play |
 

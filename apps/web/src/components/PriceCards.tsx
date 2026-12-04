@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { PLAN_PRICES, PRO_FEATURES } from '@finealth/finance-core';
+import { PRO_FEATURES, REPORT_MAX_ACTIVATIONS, REPORT_PRICE } from '@finealth/finance-core';
 import type { CheckoutResult } from '@/lib/checkout';
 import { config } from '@/lib/config';
 import type { WebPlan } from '@/lib/pro';
@@ -19,7 +19,6 @@ const FREE_FEATURES = [
   'JSON backup and restore; nothing leaves your device',
 ];
 
-const TESTID: Record<WebPlan, string> = { pro_yearly: 'buy-yearly', pro_lifetime: 'buy-lifetime' };
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -49,16 +48,16 @@ function CheckoutOutcome({ result }: { result: CheckoutResult }) {
   if (result.kind === 'success') {
     return (
       <div ref={ref} tabIndex={-1} className="notice notice-ok mb-6 grid gap-3" role="status" data-testid="checkout-success">
-        <p className="m-0 font-semibold">Pro is active. Ads are gone and every Pro feature is unlocked in this browser.</p>
+        <p className="m-0 font-semibold">Your report is unlocked. Ads are gone and every Pro feature is open in this browser for the next hour.</p>
         <p className="m-0">
-          Your licence key:{' '}
+          Your payment ID:{' '}
           <code className="font-mono break-all select-all" data-testid="licence-key-display">
             {result.key}
           </code>{' '}
           <CopyButton text={result.key} />
         </p>
         <p className="m-0 text-[0.95rem]">
-          Keep it: it is also the {result.key.startsWith('sub_') ? 'subscription' : 'payment'} ID in your Razorpay receipt email. Paste it on <Link href="/pro/">Restore Pro</Link> to use Pro in another browser.
+          It is also the payment ID in your Razorpay receipt email. Paste it on <Link href="/pro/">Restore Pro</Link> to open the same unlock in one more browser within the hour. <Link href="/health-check/">Open your full report</Link>.
         </p>
       </div>
     );
@@ -92,6 +91,12 @@ function CheckoutOutcome({ result }: { result: CheckoutResult }) {
   return null;
 }
 
+const STEPS = [
+  ['Fill in your numbers', 'Free, with no sign-up. Everything stays in this browser.'],
+  ['Unlock when you want the report', 'One payment. No subscription, nothing to cancel.'],
+  ['Use every Pro feature for an hour', 'Print or save the PDF and export your plans. It ends by itself.'],
+] as const;
+
 export function PriceCards() {
   const { isPro, status, buy } = usePro();
   const { baseCurrency } = useCurrency();
@@ -105,25 +110,22 @@ export function PriceCards() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- navigator.language exists only in the browser
     setInr(baseCurrency === 'INR' || /-IN$/i.test(navigator.language));
   }, [baseCurrency]);
-  const yearly = PLAN_PRICES.find((p) => p.plan === 'pro_yearly')!;
-  const lifetime = PLAN_PRICES.find((p) => p.plan === 'pro_lifetime')!;
-  const monthly = PLAN_PRICES.find((p) => p.plan === 'pro_monthly')!;
-  const price = (p: typeof yearly) => (inr ? p.inr : p.intl);
+  const price = inr ? REPORT_PRICE.inr : REPORT_PRICE.intl;
   const enabled = config.razorpayEnabled && !!config.licencePublicKey;
 
-  const onBuy = async (plan: WebPlan) => {
-    setBusy(plan);
+  const onBuy = async () => {
+    setBusy('pro_report');
     setResult(null);
-    const r = await buy(plan, inr ? 'INR' : 'USD');
+    const r = await buy('pro_report', inr ? 'INR' : 'USD');
     setBusy(null);
     setResult(r.kind === 'dismissed' ? null : r);
   };
 
-  const buyButton = (plan: WebPlan, label: string, primary: boolean) => {
+  const buyButton = () => {
     if (isPro) return <span className="btn btn-secondary w-full" aria-disabled="true">Pro is active</span>;
     if (!enabled) {
       return (
-        <button type="button" className="btn btn-secondary w-full" disabled data-testid={TESTID[plan]}>
+        <button type="button" className="btn btn-secondary w-full" disabled data-testid="buy-report">
           Coming soon
         </button>
       );
@@ -131,11 +133,11 @@ export function PriceCards() {
     return (
       <button
         type="button"
-        className={`btn w-full ${primary ? 'btn-primary' : 'btn-secondary'}`}
+        className="btn btn-primary btn-shine w-full"
         disabled={busy !== null || !agreed}
         title={agreed ? undefined : 'Tick the box above the plans first'}
-        aria-busy={busy === plan} onClick={() => onBuy(plan)} data-testid={TESTID[plan]}>
-        {busy === plan ? 'Opening secure checkout…' : label}
+        aria-busy={busy !== null} onClick={onBuy} data-testid="buy-report">
+        {busy ? 'Opening secure checkout…' : `Unlock my report · ${price}`}
       </button>
     );
   };
@@ -167,8 +169,8 @@ export function PriceCards() {
           </span>
         </label>
       )}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="card p-6 flex flex-col">
+      <div className="grid gap-4 lg:grid-cols-2 stagger">
+        <div className="card lift p-6 flex flex-col">
           <h2 className="text-xl font-bold">Free</h2>
           <p className="mt-2 font-display text-4xl font-bold">{inr ? '₹0' : '$0'}</p>
           <p className="text-sub">forever, no signup</p>
@@ -185,16 +187,16 @@ export function PriceCards() {
           </Link>
         </div>
 
-        <div className="card p-6 flex flex-col border-2 !border-emerald-400 relative">
-          <span className="pill pill-pro absolute -top-3 left-6">Most popular</span>
-          <h2 className="text-xl font-bold">Pro · {yearly.label}</h2>
-          <p className="mt-2 font-display text-4xl font-bold" data-testid="price-yearly">
-            {price(yearly)}
+        <div className="card plan-glow p-6 flex flex-col relative" data-testid="plan-report">
+          <span className="pill pill-pro absolute -top-3 left-6">Pay per report</span>
+          <h2 className="text-xl font-bold">Pro · {REPORT_PRICE.label}</h2>
+          <p className="mt-2 font-display text-4xl font-bold" data-testid="price-report">
+            {price}
           </p>
-          <p className="text-sub">{inr ? yearly.note : 'per year'}</p>
+          <p className="text-sub">{REPORT_PRICE.note}</p>
           <ul className="mt-5 grid content-start gap-2 text-[0.95rem] flex-1">
             <li className="flex gap-2 font-semibold">
-              <span className="text-ok shrink-0" aria-hidden="true">✓</span>Everything in Free, plus:
+              <span className="text-ok shrink-0" aria-hidden="true">✓</span>Everything in Free, plus for one hour:
             </li>
             {PRO_FEATURES.map((f) => (
               <li key={f.id} className="flex gap-2">
@@ -204,33 +206,28 @@ export function PriceCards() {
                 </span>
               </li>
             ))}
+            <li className="flex gap-2">
+              <span className="text-ok font-bold shrink-0" aria-hidden="true">✓</span>
+              <span>
+                <strong>No subscription.</strong> <span className="text-sub">Nothing renews and we keep no payment details. Open it in up to {REPORT_MAX_ACTIVATIONS} browsers.</span>
+              </span>
+            </li>
           </ul>
-          <div className="mt-6">{buyButton('pro_yearly', `Buy yearly · ${price(yearly)}`, true)}</div>
-        </div>
-
-        <div className="card p-6 flex flex-col">
-          <h2 className="text-xl font-bold">Pro · {lifetime.label}</h2>
-          <p className="mt-2 font-display text-4xl font-bold" data-testid="price-lifetime">
-            {price(lifetime)}
-          </p>
-          <p className="text-sub">{lifetime.note}</p>
-          <ul className="mt-5 grid content-start gap-2 text-[0.95rem] flex-1">
-            {[
-              'Every Pro feature listed under Yearly',
-              'One payment: no renewal to remember',
-              'Costs the same as about 2½ years of Yearly',
-              'Use your licence key on up to 5 browsers',
-              'No ads anywhere, in any browser you activate',
-            ].map((f) => (
-              <li key={f} className="flex gap-2">
-                <span className="text-ok font-bold shrink-0" aria-hidden="true">✓</span>
-                {f}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6">{buyButton('pro_lifetime', `Buy lifetime · ${price(lifetime)}`, false)}</div>
+          <div className="mt-6">{buyButton()}</div>
         </div>
       </div>
+      <section className="card p-5 sm:p-6 mt-6" aria-label="How pay per report works" data-testid="how-report-works">
+        <h2 className="text-lg font-bold">How pay per report works</h2>
+        <ol className="fitgrid grid gap-3 mt-4 list-none p-0 stagger">
+          {STEPS.map(([title, text], i) => (
+            <li key={title} className="stat">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Step {i + 1}</span>
+              <span className="block mt-1 font-bold text-white">{title}</span>
+              <span className="block text-sm text-zinc-500">{text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
       <section className="card p-5 sm:p-6 mt-6" aria-label="How our price compares" data-testid="price-compare">
         <h2 className="text-lg font-bold">How our price compares</h2>
         <p className="text-sub text-sm mt-1">Typical published prices for money apps, checked 9 November 2026.</p>
@@ -239,13 +236,12 @@ export function PriceCards() {
             ? [
                 ['Indian money-tracker apps', '₹149 a month', 'about ₹1,800 a year'],
                 ['Indian investing-app premium', '₹499 a year', 'single feature set'],
-                ['Lifetime plans in India', '₹4,999 and up', 'one payment'],
-                ['Finealth Pro', `${price(yearly)} a year`, `or ${price(lifetime)} for life`],
+                ['Finealth Pro', `${price} a report (1 hour of Pro)`, 'only when you need one'],
               ]
             : [
                 ['Leading budgeting apps', 'US$95-110 a year', 'billed yearly'],
                 ['Monthly budgeting plans', 'US$6.99-14.99 a month', 'billed monthly'],
-                ['Finealth Pro', `${price(yearly)} a year`, `or ${price(lifetime)} for life`],
+                ['Finealth Pro', `${price} a report (1 hour of Pro)`, 'only when you need one'],
               ]
           ).map(([what, amount, note], i, all) => (
             <div key={what} className="stat">
@@ -257,7 +253,7 @@ export function PriceCards() {
         </div>
       </section>
       <p className="mt-4 text-sm text-sub">
-        {monthly.label} ({price(monthly)} {monthly.note}) is available in the Android app only{config.playUrl ? <> — <a href={config.playUrl}>get it on Google Play</a></> : ''}. Already bought? <Link href="/pro/">Restore Pro with your payment or subscription ID</Link>.
+        The same report unlock is in the Android app through Google Play{config.playUrl ? <> (<a href={config.playUrl}>get it on Google Play</a>)</> : ''}. Paid already? <Link href="/pro/">Restore Pro with your payment ID</Link>.
         {status.state === 'pro' ? ' Pro is active in this browser.' : ''}
       </p>
     </div>

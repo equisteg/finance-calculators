@@ -54,7 +54,7 @@ TC-W-PRO-003 Restore Pro refuses text that is not a payment or subscription ID a
     Get Network Requests
     Input Text    css=[data-testid="licence-key"]    hello
     Click Element    css=[data-testid="activate-pro"]
-    Test Id Text Should Be    activate-error    Paste the payment ID (pay_…) or subscription ID (sub_…) from your Razorpay receipt.
+    Test Id Text Should Be    activate-error    Paste the payment ID (pay_…) from your Razorpay receipt (or the sub_… ID of an older yearly plan).
     ${reqs}=    Get Network Requests
     ${api}=    Evaluate    [r['url'] for r in $reqs if '/api/' in r['url'] or 'hello' in r['url'] or 'hello' in r['body']]
     Should Be Empty    ${api}    A request was sent: ${api}
@@ -124,3 +124,29 @@ TC-W-PRO-008 A stored licence with an old-format key is ignored without a notice
     Page Should Not Contain Element    css=[data-testid="pro-unconfirmed"]
     Page Should Not Contain Element    css=[data-testid="health-pillars"]
     Evidence    Old key format: free plan, no notice
+
+TC-W-PRO-009 A report unlock is Pro for its hour without a licence check, then its record is deleted from the browser
+    [Tags]    sanity    regression    P1
+    Skip If    '${PRO_TOKEN_REPORT}' == ''    No report test token: run node tests/automation/tools/build-pro-site.mjs first
+    Open Finealth Pro    /pro/    token=${PRO_TOKEN_REPORT}    plan=pro_report    before_load=Get Network Requests
+    Pro Badge Should Show
+    Test Id Should Contain    pro-active    Pro report unlock
+    Test Id Should Contain    pro-active    Open until
+    Test Id Should Contain    report-timer    until
+    Main Text Should Contain    Nothing is kept on our server.
+    Page Should Not Contain Element    css=[data-testid="pro-unconfirmed"]
+    ${reqs}=    Get Network Requests
+    ${api}=    Evaluate    [r['url'] for r in $reqs if '/api/v1/licence' in r['url']]
+    Should Be Empty    ${api}    A report unlock must not call the licence API: ${api}
+    Evidence    Report unlock: Pro, open until the hour ends, no licence call
+    Seed Pro Licence    ${PRO_TOKEN_REPORT_EXPIRED}    plan=pro_report
+    Get Network Requests
+    Go To Page    /health-check/    base=${PRO_URL}
+    Free Plan Should Show
+    Wait Until Page Contains    Your report unlock has ended and was removed from this browser.    10s
+    ${p}=    Get Local Storage Item    finealth.pro.v1
+    Should Be Equal    ${p}    ${None}
+    ${reqs}=    Get Network Requests
+    ${api}=    Evaluate    [r['url'] for r in $reqs if '/api/v1/licence' in r['url']]
+    Should Be Empty    ${api}    An ended report unlock must not call the licence API: ${api}
+    Evidence    Ended report unlock: free plan, record deleted, no licence call

@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { TOKEN_REFRESH_SECONDS } from '@finealth/finance-core';
+import { PLAN_LABELS, TOKEN_REFRESH_SECONDS } from '@finealth/finance-core';
 import { config } from '@/lib/config';
 import { KEY_HINT } from '@/lib/pro';
 import { usePro } from './ProProvider';
 
-const PLAN_LABEL: Record<string, string> = { pro_yearly: 'Pro Yearly', pro_lifetime: 'Pro Lifetime', pro_monthly: 'Pro Monthly' };
 
+const timeFromSeconds = (s: number) => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(s * 1000));
 const dateFromSeconds = (s: number) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(s * 1000));
 
 export function ActivatePro() {
@@ -20,6 +20,36 @@ export function ActivatePro() {
 
   if (status.state === 'checking') return <div className="card p-6 min-h-[320px] animate-pulse" aria-busy="true" />;
 
+  if (status.state === 'pro' && status.claims.plan === 'pro_report') {
+    return (
+      <div className="card p-6 sm:p-8 fade-up" data-testid="pro-active">
+        <p className="pill pill-ok">Unlocked in this browser</p>
+        <h2 className="mt-3 text-2xl font-bold">{PLAN_LABELS.pro_report}</h2>
+        {done && <p className="notice notice-ok mt-4" role="status">Your report is unlocked. Ads are gone and every Pro feature is open.</p>}
+        <dl className="mt-4 grid gap-2 text-[0.95rem]">
+          <div className="flex flex-wrap gap-2">
+            <dt className="text-sub">Paid via:</dt>
+            <dd className="m-0">{status.claims.src === 'play' ? 'Google Play' : 'Razorpay'}</dd>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <dt className="text-sub">Open until:</dt>
+            <dd className="m-0" data-testid="pro-renews">
+              {timeFromSeconds(status.claims.exp)}
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-sub text-[0.95rem]">
+          The unlock ends by itself an hour after it opened. Then the payment ID and Pro token are deleted from this browser. Nothing is kept on our server.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href="/health-check/" className="btn btn-primary">
+            Open your full report
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (status.state === 'pro') {
     // The token is re-checked with Razorpay before it expires (≤ 7 days); show when that next happens.
     // eslint-disable-next-line react-hooks/purity -- "next check" date is display-only; re-rendered when the token changes
@@ -27,7 +57,7 @@ export function ActivatePro() {
     return (
       <div className="card p-6 sm:p-8" data-testid="pro-active">
         <p className="pill pill-ok">Active in this browser</p>
-        <h2 className="mt-3 text-2xl font-bold">{PLAN_LABEL[status.claims.plan] ?? 'Pro'}</h2>
+        <h2 className="mt-3 text-2xl font-bold">{PLAN_LABELS[status.claims.plan] ?? 'Pro'}</h2>
         {done && <p className="notice notice-ok mt-4" role="status">Pro is now active. Ads are gone and every Pro feature is unlocked.</p>}
         <dl className="mt-4 grid gap-2 text-[0.95rem]">
           <div className="flex flex-wrap gap-2">
@@ -80,7 +110,7 @@ export function ActivatePro() {
     >
       <div>
         <label htmlFor="licence-key" className="label">
-          Payment ID or subscription ID
+          Payment ID
         </label>
         <input
           id="licence-key"
@@ -97,7 +127,7 @@ export function ActivatePro() {
           data-testid="licence-key"
         />
         <p id="licence-hint" className="hint">
-          {KEY_HINT} Lifetime purchases have a payment ID; Yearly subscriptions have a subscription ID. It was also shown when you bought.
+          {KEY_HINT} It was also shown when you paid. A report unlock opens in up to 2 browsers during its hour.
         </p>
       </div>
       {pendingId && (
@@ -115,7 +145,7 @@ export function ActivatePro() {
         <button type="submit" className="btn btn-primary" disabled={busy || unavailable} data-testid="activate-pro">
           {busy ? 'Checking…' : 'Restore Pro'}
         </button>
-        <Link href="/pricing/">Not bought yet? See plans</Link>
+        <Link href="/pricing/">Not unlocked yet? See pricing</Link>
       </div>
     </form>
   );

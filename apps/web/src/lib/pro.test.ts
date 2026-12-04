@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LicenceClaims } from '@finealth/shared-types';
 import { b64urlEncode, signLicence, TOKEN_TTL_SECONDS } from '@finealth/finance-core';
-import { activatePro, isPlausibleKey, PRO_KEY, readStoredPro, requestToken, resolvePro, type KV } from './pro';
+import { activatePro, isPlausibleKey, PRO_KEY, readStoredPro, REPORT_ENDED_NOTICE, requestToken, resolvePro, type KV } from './pro';
 
 const NOW = 1_800_000_000;
 
@@ -29,6 +29,39 @@ const offline = async () => {
   throw new TypeError('Failed to fetch');
 };
 const stored = (token: string) => JSON.stringify({ key: 'pay_ABCD1234EF567890', plan: 'pro_yearly', token });
+
+describe('pay per report (pro_report)', () => {
+  const report = (token: string) => JSON.stringify({ key: 'pay_Report12345678', plan: 'pro_report', token });
+
+  it('valid report unlock → Pro for the hour, never refreshed (nothing to extend)', async () => {
+    const k = await keys();
+    const token = await signLicence(claims({ plan: 'pro_report', exp: NOW + 1800 }), k.sign);
+    let called = false;
+    const kv = memory({ [PRO_KEY]: report(token) });
+    const st = await resolvePro({ kv, publicKey: k.publicB64, apiBase: '', now: NOW, fetchImpl: async () => { called = true; return new Response('{}'); } });
+    expect(st).toMatchObject({ state: 'pro', plan: 'pro_report' });
+    expect(called).toBe(false);
+  });
+
+  it('retention: once the hour is over the record is deleted from the browser without calling the API', async () => {
+    const k = await keys();
+    const token = await signLicence(claims({ plan: 'pro_report', iat: NOW - 3700, exp: NOW - 100 }), k.sign);
+    let called = false;
+    const kv = memory({ [PRO_KEY]: report(token) });
+    const st = await resolvePro({ kv, publicKey: k.publicB64, apiBase: '', now: NOW, fetchImpl: async () => { called = true; return new Response('{}'); } });
+    expect(st).toEqual({ state: 'free', notice: REPORT_ENDED_NOTICE });
+    expect(kv.data[PRO_KEY]).toBeUndefined();
+    expect(called).toBe(false);
+  });
+
+  it('a report record holding a forged token is removed too (never Pro)', async () => {
+    const k = await keys();
+    const other = await keys();
+    const kv = memory({ [PRO_KEY]: report(await signLicence(claims({ plan: 'pro_report', exp: NOW + 1800 }), other.sign)) });
+    expect((await resolvePro({ kv, publicKey: k.publicB64, apiBase: '', now: NOW, fetchImpl: offline })).state).toBe('free');
+    expect(kv.data[PRO_KEY]).toBeUndefined();
+  });
+});
 
 describe('pro state', () => {
   it('is free with nothing stored', async () => {
@@ -274,5 +307,16 @@ describe('Razorpay licence ids', () => {
     const r = await activatePro('pay_ABCD1234EF567890', { kv, publicKey: k.publicB64, apiBase: '', now: NOW, fetchImpl: json(409, { error: { code: 'pending', message: 'x' } }) });
     expect(r).toMatchObject({ ok: false, message: expect.stringMatching(/processing/) });
     expect(kv.data[PRO_KEY]).toBeUndefined();
+  });
+});
+
+// TC-W-PRO-009 / TC-M-PRO-018 (unit twin): web and app warn in the last 5 minutes only (shared rule in finance-core).
+describe('report timer', () => {
+  it('is quiet until 5 minutes are left, then warns until the end', async () => {
+    const { reportEndingSoon } = await import('@finealth/finance-core');
+    expect(reportEndingSoon(10_000, 10_000 - 301)).toBe(false);
+    expect(reportEndingSoon(10_000, 10_000 - 300)).toBe(true);
+    expect(reportEndingSoon(10_000, 10_000 - 1)).toBe(true);
+    expect(reportEndingSoon(10_000, 10_000 + 5)).toBe(true);
   });
 });

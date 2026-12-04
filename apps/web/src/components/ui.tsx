@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { formatMoney } from '@finealth/finance-core';
 import { useCurrency } from '@/app/context/CurrencyContext';
 import AdSenseBanner from './AdSenseBanner';
@@ -140,7 +140,8 @@ export function ToolPage(props: {
                 {props.kpis.map((k) => (
                   <div key={k.label} className={`kpi ${k.tone ?? ''}`}>
                     <span className="kpi-label">{k.label}</span>
-                    <b>{k.value}</b>
+                    {/* Keyed by value: a new value re-mounts and pulses once (.value-pop), so an edit shows what it moved. */}
+                    <b key={k.value} className="value-pop">{k.value}</b>
                   </div>
                 ))}
               </div>
@@ -234,7 +235,7 @@ export function Stat(props: { label: string; value: string; tone?: 'ok' | 'warn'
   return (
     <div className="stat">
       <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400 block leading-snug">{props.label}</span>
-      <span className={`stat-value ${tone}`} data-testid={props.testId}>
+      <span key={props.value} className={`stat-value value-pop ${tone}`} data-testid={props.testId}>
         {props.value}
       </span>
       {props.sub && <span className="block mt-1 text-xs text-zinc-400 leading-snug">{props.sub}</span>}
@@ -282,10 +283,10 @@ export function ScoreRing({ score, label }: { score: number; label: string }) {
     <div className="relative w-40 h-40 shrink-0" role="img" aria-label={`Score ${s} out of 100, ${label}`}>
       <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140" aria-hidden="true">
         <circle cx="70" cy="70" r={r} className="stroke-zinc-800" strokeWidth="14" fill="none" />
-        <circle cx="70" cy="70" r={r} stroke={colour} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (s / 100) * c} />
+        <circle cx="70" cy="70" r={r} className="ring-arc" stroke={colour} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (s / 100) * c} style={{ '--ring-c': c } as CSSProperties} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-4xl font-black font-serif tabular-nums text-white" data-testid="health-score">
+        <span key={s} className="text-4xl font-black font-serif tabular-nums text-white value-pop" data-testid="health-score">
           {s}
         </span>
         <span className="text-xs uppercase tracking-wider text-zinc-400">{label}</span>
@@ -342,7 +343,7 @@ export function Bar({ value, tone = 'ok' }: { value: number; tone?: 'ok' | 'warn
   const colour = tone === 'ok' ? 'bg-emerald-400' : tone === 'warn' ? 'bg-amber-400' : 'bg-red-400';
   return (
     <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden" role="presentation">
-      <div className={`h-full ${colour}`} style={{ width: `${v * 100}%` }} />
+      <div className={`h-full bar-fill ${colour}`} style={{ width: `${v * 100}%` }} />
     </div>
   );
 }
