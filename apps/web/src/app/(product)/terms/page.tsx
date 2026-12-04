@@ -54,10 +54,11 @@ export default function Page() {
 
       <h2>4. Finealth Pro</h2>
       <ul>
-        <li>Pro Yearly is a subscription that renews every year until cancelled. Pro Lifetime is a one-time payment for the life of the product. Pro Monthly is sold only in the Android app through Google Play.</li>
+        <li>Pro is sold pay per report: each payment is a one-time report unlock that opens every Pro feature for one hour from the time of payment, on up to 2 browsers or devices, and then ends by itself. There is no subscription or renewal.</li>
+        <li>Pro Yearly, Pro Lifetime and Pro Monthly are no longer sold. Purchases of them made before 4 December 2026 keep working on their original terms until they end.</li>
         <li>Prices are shown before you pay. Indian prices include GST. Before paying on the web you confirm that you have read these terms.</li>
-        <li>Pro is tied to the licence ID on your receipt, not to an account. Keep it safe; it can be activated in up to 5 browsers.</li>
-        <li>If a payment is refunded or charged back, or a subscription ends, Pro stops within 7 days.</li>
+        <li>Pro is tied to the payment ID on your receipt, not to an account. We keep no payment details; Razorpay or Google Play is the record of your payment.</li>
+        <li>If a payment is refunded or charged back, Pro stops (a report unlock ends within its hour anyway; an older plan within 7 days).</li>
         <li>Refunds and cancellation follow the Refund &amp; cancellation policy. Google Play purchases also follow Google Play&apos;s refund rules.</li>
       </ul>
 

@@ -4,7 +4,11 @@
 //     subscriptionState: SUBSCRIPTION_STATE_{ACTIVE|IN_GRACE_PERIOD|CANCELED|EXPIRED|ON_HOLD|PAUSED|PENDING|PENDING_PURCHASE_CANCELED}
 //     lineItems[]: { productId, expiryTime (RFC 3339), offerDetails: { basePlanId } }
 //   one-time:      GET .../applications/{pkg}/purchases/products/{productId}/tokens/{token}
-//     purchaseState 0 Purchased / 1 Canceled / 2 Pending; refundableQuantity = quantity not refunded.
+//     purchaseState 0 Purchased / 1 Canceled / 2 Pending; refundableQuantity = quantity not refunded;
+//     purchaseTimeMillis = when it was bought (string, ms); consumptionState 0 yet to be consumed / 1 consumed.
+// Pay per report (4 Dec 2026): `pro_report` is a CONSUMABLE in-app product. Pro lasts REPORT_UNLOCK_SECONDS from
+// purchaseTimeMillis, so re-sending the same token can never stretch it; the app consumes it after this check so the
+// buyer can unlock again later. Subscriptions (`pro`) and `pro_lifetime` are retired: still verified, never sold.
 import { Hono } from 'hono';
 import type { ProPlan } from '@finealth/shared-types';
 import type { AppEnv } from '../env.ts';
@@ -12,6 +16,7 @@ import { googleAccessToken, parseServiceAccount } from '../lib/google.ts';
 import { configured, fetchWithRetry, HttpError, readJsonObject, unavailable } from '../lib/http.ts';
 import { logLine, sha256Hex } from '../lib/scrub.ts';
 import { issueToken, nowSeconds, requireSigner } from '../lib/signing.ts';
+import { REPORT_UNLOCK_SECONDS } from '../../../../packages/finance-core/src/licence.ts';
 
 export const PUBLISHER_BASE = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications';
 export const INVALID_PURCHASE_MESSAGE = 'We could not confirm this purchase with Google Play. Try "Restore purchases" again.';
@@ -29,6 +34,7 @@ interface ProductPurchase {
   productId?: string;
   quantity?: number;
   refundableQuantity?: number;
+  purchaseTimeMillis?: string;
 }
 
 export const play = new Hono<AppEnv>();
@@ -41,7 +47,10 @@ play.post('/verify', async (c) => {
   if (typeof purchaseToken !== 'string' || !/^[A-Za-z0-9._:-]{10,4096}$/.test(purchaseToken)) throw invalidPurchase();
 
   const env = c.env;
-  const expected = kind === 'subscription' ? env.PLAY_SUBSCRIPTION_ID : env.PLAY_LIFETIME_PRODUCT_ID;
+  const reportId = configured(env.PLAY_REPORT_PRODUCT_ID) ? env.PLAY_REPORT_PRODUCT_ID : undefined;
+  const lifetimeId = configured(env.PLAY_LIFETIME_PRODUCT_ID) ? env.PLAY_LIFETIME_PRODUCT_ID : undefined;
+  const isReport = kind === 'product' && !!reportId && productId === reportId;
+  const expected = kind === 'subscription' ? env.PLAY_SUBSCRIPTION_ID : isReport ? reportId : lifetimeId;
   if (!configured(env.PLAY_PACKAGE_NAME) || !configured(expected)) throw unavailable();
   if (productId !== expected) throw new HttpError(400, 'invalid_request', 'Unknown product.');
   const sa = parseServiceAccount(env.GOOGLE_PLAY_SA_KEY);
@@ -122,6 +131,21 @@ play.post('/verify', async (c) => {
   if (p.purchaseState !== 0) {
     log('invalid', { reason: 'state' });
     throw invalidPurchase();
+  }
+  if (isReport) {
+    const boughtMs = Number(p.purchaseTimeMillis);
+    if (!Number.isFinite(boughtMs) || boughtMs <= 0) {
+      log('invalid', { reason: 'purchase_time' });
+      throw invalidPurchase();
+    }
+    const storeExpiry = Math.floor(boughtMs / 1000) + REPORT_UNLOCK_SECONDS;
+    if (storeExpiry <= now) {
+      log('expired', { state: 'report_ended' });
+      throw new HttpError(403, 'expired', 'This report unlock has ended. Unlock again to see the full report.');
+    }
+    const token = await issueToken(c.env, signer, 'pro_report', 'play', { storeExpiry, now });
+    log('ok', { plan: 'pro_report' });
+    return c.json({ token });
   }
   const token = await issueToken(c.env, signer, 'pro_lifetime', 'play', { now });
   log('ok', { plan: 'pro_lifetime' });

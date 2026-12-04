@@ -15,7 +15,7 @@ Legal Page Should Name Equisteg
     [Arguments]    ${path}    ${heading}
     Go To Page    ${path}
     Heading Should Contain    ${heading}
-    Main Text Should Contain    Last updated 9 November 2026
+    Main Text Should Contain    Last updated 4 December 2026
     Main Text Should Contain    Equisteg
     Page Should Contain Element    xpath=//main//a[@href="mailto:${EMAIL}"]
     Element Should Contain    css=footer    A product by Equisteg
@@ -53,7 +53,7 @@ TC-W-LEG-003 The Refund page names Equisteg and states the 14-day refund, cancel
     [Tags]    regression    P2
     Open Finealth    /refund/
     Heading Should Contain    Refunds & cancellation
-    FOR    ${h}    IN    14-day refund    Cancelling Pro Yearly    Android purchases    Calculation errors    After a refund
+    FOR    ${h}    IN    Pay per report, nothing to cancel    14-day refund    Older Yearly plans    Android purchases    Calculation errors    After a refund
         Heading Should Contain    ${h}    level=2
     END
     Main Text Should Contain    within 14 days of paying
@@ -131,3 +131,39 @@ TC-W-LEG-008 At 320 px the tool page disclaimer and source block fit without sid
     Page Has No Horizontal Scroll
     Elements Should Fit Their Boxes    [data-testid="disclaimer"], [data-testid="tool-source"]
     Evidence    320 px: disclaimer fits
+
+TC-W-LEG-009 Privacy states the retention policy; Terms and Refund describe pay per report with nothing to cancel
+    [Tags]    sanity    regression    P1
+    Open Finealth    /privacy/
+    Main Text Should Contain    How long we keep things
+    ${items}=    Get Element Count    css=[data-testid="retention-policy"] li
+    Should Be Equal As Integers    ${items}    5
+    Element Should Contain    css=[data-testid="retention-policy"]    deleted from your browser automatically
+    Element Should Contain    css=[data-testid="retention-policy"]    No database, no payment records, no account.
+    Element Should Contain    css=[data-testid="retention-policy"]    for at most 3 days
+    Main Text Should Contain    we keep no payment details of our own
+    Evidence    Privacy: retention policy
+    Go To Page    /terms/
+    Main Text Should Contain    Pro is sold pay per report
+    Main Text Should Contain    There is no subscription or renewal.
+    Go To Page    /refund/
+    Main Text Should Contain    Pay per report, nothing to cancel
+    Evidence    Terms and Refund: pay per report
+
+TC-W-LEG-010 A printed or saved PDF carries no site address: zero page margin (no browser header or footer), links print without their URL
+    [Tags]    regression    P1
+    Open Finealth    /health-check/
+    ${margin}=    Execute Javascript    for (const s of document.styleSheets) { let rules; try { rules = s.cssRules; } catch (e) { continue; } for (const r of rules) { if (r instanceof CSSPageRule) return r.style.margin; } } return 'none';
+    Should Be Equal    ${margin}    0px    Without a zero @page margin the browser prints the page URL in its header or footer
+    Emulate Media    print
+    Sleep    0.5s
+    ${after}=    Execute Javascript    const a = document.querySelector('main a[href]'); return a ? getComputedStyle(a, '::after').content : 'none';
+    Should Be True    '${after}' in ('none', 'normal')    Links print their address: ${after}
+    ${skip}=    Is Element Displayed    .skip-link
+    Should Not Be True    ${skip}    The skip link prints
+    ${f}=    Is Element Displayed    footer
+    Should Not Be True    ${f}    The footer (with the site links) prints
+    ${text}=    Execute Javascript    return Array.from(document.querySelectorAll('body *')).filter(e => e.offsetParent !== null && e.children.length === 0).map(e => e.textContent).join(' ')
+    Should Not Match Regexp    ${text}    (?i)teiqtools|https?://|www\\.
+    Evidence    Print view without any site address
+    Emulate Media    screen

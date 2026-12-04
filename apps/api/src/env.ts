@@ -22,11 +22,14 @@ export interface Env {
   RAZORPAY_PLAN_IDS_YEARLY_LEGACY?: string;
   /** Comma-separated server kill switches. `checkout` → POST /checkout answers 503 (verify/confirm are never switched off). */
   KILL_SWITCHES?: string;
-  /** Max browsers a licence key may be activated on (counter in Razorpay payment notes; default 5). */
+  /** Max browsers a retired lifetime/yearly key may be activated on (counter in Razorpay payment notes; default 5). A report unlock always allows REPORT_MAX_ACTIVATIONS. */
   MAX_ACTIVATIONS?: string;
   PLAY_PACKAGE_NAME?: string;
   PLAY_SUBSCRIPTION_ID?: string;
+  /** Retired: verified for purchases made before 4 Dec 2026, never sold again. */
   PLAY_LIFETIME_PRODUCT_ID?: string;
+  /** Pay per report: Google Play consumable in-app product id (default "pro_report"). */
+  PLAY_REPORT_PRODUCT_ID?: string;
   // Secrets (wrangler secret put)
   LICENCE_SIGNING_KEY?: string;
   RAZORPAY_KEY_SECRET?: string;

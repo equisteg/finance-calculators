@@ -147,3 +147,31 @@ describe('Pro on app start (TC-M-PRO-006..009)', () => {
     expect(await resolvePro(s.deps)).toEqual({ state: 'free' });
   });
 });
+
+describe('pay per report (TC-M-PRO-018)', () => {
+  const REPORT = { src: 'play' as const, kind: 'product' as const, productId: 'pro_report', purchaseToken: 'tok_report_abcdef' };
+
+  it('a Play report unlock is stored with its plan, is Pro for the hour and is never refreshed', async () => {
+    let token = '';
+    const s = await setup(() => ({ status: 200, json: { token } }));
+    token = await s.k.sign(base({ plan: 'pro_report', exp: NOW + 1800 }));
+    const r = await activate(s.deps, REPORT);
+    expect(r.ok && r.status.plan).toBe('pro_report');
+    expect(s.calls[0].body).toEqual({ purchaseToken: REPORT.purchaseToken, productId: 'pro_report', kind: 'product' });
+    expect(parseStored(s.kv.data.get(PRO_KEY) ?? null)?.plan).toBe('pro_report');
+    const st = await resolvePro(s.deps);
+    expect(st).toMatchObject({ state: 'pro', plan: 'pro_report' });
+    expect(s.calls).toHaveLength(1); // no refresh call: an unlock cannot be extended
+  });
+
+  it('retention: once the hour is over the record is deleted from the phone, without a network call', async () => {
+    let token = '';
+    const s = await setup(() => ({ status: 200, json: { token } }));
+    token = await s.k.sign(base({ plan: 'pro_report', exp: NOW + 1800 }));
+    await activate(s.deps, REPORT);
+    const later = await resolvePro({ ...s.deps, now: NOW + 1801 });
+    expect(later).toMatchObject({ state: 'free', notice: expect.stringMatching(/ended/) });
+    expect(s.kv.data.has(PRO_KEY)).toBe(false);
+    expect(s.calls).toHaveLength(1);
+  });
+});

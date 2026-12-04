@@ -1,6 +1,7 @@
 *** Settings ***
 Documentation     Shared set-up for every Finealth suite: browser, addresses, fields, evidence screenshots.
 ...               Variables come from run.py (BASE_URL, MOBILE_URL, PRO_URL, PRO_TOKEN, PRO_TOKEN_REFRESH, PRO_TOKEN_EXPIRED,
+...               PRO_TOKEN_REPORT, PRO_TOKEN_REPORT_EXPIRED,
 ...               ENV, BROWSER, HEADLESS, SLOW, RESULTS).
 ...               Finealth is a static Next.js site: every page is a real path with a trailing slash (/health-check/) and
 ...               renders into <main id="main">. Numbers typed on a page are saved in localStorage (finealth.v1.*).
@@ -17,6 +18,8 @@ ${PRO_URL}        http://127.0.0.1:3102
 ${PRO_TOKEN}      ${EMPTY}
 ${PRO_TOKEN_REFRESH}    ${EMPTY}
 ${PRO_TOKEN_EXPIRED}    ${EMPTY}
+${PRO_TOKEN_REPORT}    ${EMPTY}
+${PRO_TOKEN_REPORT_EXPIRED}    ${EMPTY}
 ${ENV}            local
 ${BROWSER}        chrome
 ${HEADLESS}       False
@@ -51,15 +54,16 @@ Open Finealth Pro
     [Documentation]    Opens the test-key Pro build at ${path} with a signed licence stored, as after Restore Pro.
     ...    ${token} defaults to the 6-day token; pass ${PRO_TOKEN_REFRESH} (1 day left) or ${PRO_TOKEN_EXPIRED} for the
     ...    refresh and outage cases, with ${expect_pro}=False when the page is not expected to show Pro.
+    ...    ${plan} is the plan stored beside the token (pro_report for a pay-per-report unlock).
     ...    ${before_load} runs after the licence is stored and before the page is opened (e.g. Block API Requests).
     ...    Skipped when no Pro build or token is set up (tools/build-pro-site.mjs) or off local (staging's key is not ours).
-    [Arguments]    ${path}=/    ${phone}=False    ${token}=${PRO_TOKEN}    ${expect_pro}=True    ${before_load}=${EMPTY}
+    [Arguments]    ${path}=/    ${phone}=False    ${token}=${PRO_TOKEN}    ${expect_pro}=True    ${before_load}=${EMPTY}    ${plan}=pro_yearly
     Skip If    '${ENV}' != 'local'    Pro cases run only locally: the ${ENV} build trusts its own licence key, not the throwaway test key
     Skip If    '${token}' == ''    No Pro test token: run node tests/automation/tools/build-pro-site.mjs first
     Open Finealth Browser    ${PRO_URL}/    ${BROWSER}    ${HEADLESS}    ${DOWNLOADS}    ${phone}
     Set Selenium Speed    ${SLOW}
     Clear Site Storage
-    Seed Pro Licence    ${token}
+    Seed Pro Licence    ${token}    plan=${plan}
     IF    '${before_load}' != ''    Run Keyword    ${before_load}
     Go To    ${PRO_URL}${path}
     Wait For Page Rendered

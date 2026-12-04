@@ -43,7 +43,8 @@
         "PLAY_PACKAGE_NAME": "com.tezech.finealth",
         // Subscription `pro` with base plans `monthly` and `yearly`; one-time product `pro_lifetime`.
         "PLAY_SUBSCRIPTION_ID": "pro",
-        "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime"
+        "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime",
+        "PLAY_REPORT_PRODUCT_ID": "pro_report"
       }
     },
     "staging": {
@@ -60,7 +61,8 @@
         "MAX_ACTIVATIONS": "5",
         "PLAY_PACKAGE_NAME": "com.tezech.finealth",
         "PLAY_SUBSCRIPTION_ID": "pro",
-        "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime"
+        "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime",
+        "PLAY_REPORT_PRODUCT_ID": "pro_report"
       }
     },
     // Until launch: the dashboard Worker "finealth" runs as a test site (Razorpay TEST keys, hidden from search).
@@ -83,7 +85,8 @@
         "MAX_ACTIVATIONS": "5",
         "PLAY_PACKAGE_NAME": "com.tezech.finealth",
         "PLAY_SUBSCRIPTION_ID": "pro",
-        "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime"
+        "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime",
+        "PLAY_REPORT_PRODUCT_ID": "pro_report"
       }
     },
     "production": {
@@ -106,7 +109,8 @@
         "MAX_ACTIVATIONS": "5",
         "PLAY_PACKAGE_NAME": "com.tezech.finealth",
         "PLAY_SUBSCRIPTION_ID": "pro",
-        "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime"
+        "PLAY_LIFETIME_PRODUCT_ID": "pro_lifetime",
+        "PLAY_REPORT_PRODUCT_ID": "pro_report"
       }
       // RELEASE is set per deploy: --var RELEASE:<git sha>
       // Custom domain (its Cloudflare zone must exist first), add when the domain is bought:

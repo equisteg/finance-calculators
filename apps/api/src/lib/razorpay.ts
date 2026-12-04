@@ -126,6 +126,8 @@ export interface RzPayment {
   refund_status?: string | null;
   captured?: boolean;
   invoice_id?: string | null;
+  /** Seconds since epoch: when the buyer made the payment. A report unlock runs for REPORT_UNLOCK_SECONDS from here. */
+  created_at?: number;
   notes?: Record<string, unknown> | unknown[];
 }
 export interface RzOrder {

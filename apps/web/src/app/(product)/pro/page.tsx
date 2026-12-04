@@ -3,7 +3,7 @@ import { ActivatePro } from '@/components/ActivatePro';
 
 export const metadata: Metadata = {
   title: 'Restore Pro',
-  description: 'Use Finealth Pro in this browser with the payment or subscription ID from your receipt.',
+  description: 'Open your Finealth Pro report unlock in this browser with the payment ID from your receipt.',
   robots: { index: false },
 };
 

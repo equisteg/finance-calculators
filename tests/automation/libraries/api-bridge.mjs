@@ -64,6 +64,7 @@ const env = {
   PLAY_PACKAGE_NAME: 'com.tezech.finealth',
   PLAY_SUBSCRIPTION_ID: 'pro',
   PLAY_LIFETIME_PRODUCT_ID: 'pro_lifetime',
+  PLAY_REPORT_PRODUCT_ID: 'pro_report',
   LICENCE_SIGNING_KEY: signingKeyB64,
   GOOGLE_PLAY_SA_KEY: saJson,
 };
@@ -78,6 +79,9 @@ const NOT_FOUND = () => json({ error: { code: 'BAD_REQUEST_ERROR', description: 
 const payment = (o = {}) => ({ id: PAY, entity: 'payment', status: 'captured', amount: 49900, currency: 'INR', order_id: ORDER, amount_refunded: 0, refund_status: null, captured: true, notes: { product: 'finealth', plan: 'pro_lifetime' }, ...o });
 const order = (o = {}) => ({ id: ORDER, entity: 'order', status: 'paid', amount: 49900, currency: 'INR', notes: { product: 'finealth', plan: 'pro_lifetime' }, ...o });
 const life = (p = {}, o = {}) => ({ [`GET /payments/${PAY}`]: payment(p), [`GET /orders/${ORDER}`]: order(o) });
+/** Pay per report: a ₹19 report-unlock payment made `ago` seconds ago, against its own pro_report order. */
+const report = (ago, p = {}, o = {}) =>
+  life({ amount: 1900, created_at: now() - ago, notes: [], ...p }, { amount: 1900, notes: { product: 'finealth', plan: 'pro_report' }, ...o });
 const subscription = (o = {}) => ({ id: SUB, entity: 'subscription', status: 'active', plan_id: PLAN_INR, current_end: now() + 300 * DAY, ended_at: null, notes: { product: 'finealth', plan: 'pro_yearly' }, ...o });
 const subPayment = (o = {}) => payment({ id: FIRST_PAY, amount: 19900, order_id: null, invoice_id: 'inv_First1234567', notes: [], ...o });
 const subRoutes = (s = {}, p = {}) => ({
@@ -95,6 +99,12 @@ const SCENARIOS = {
   order_created: { rz: { 'POST /orders': { id: ORDER, status: 'created' } } },
   sub_created: { rz: { 'POST /subscriptions': { id: SUB, status: 'created' } } },
   lifetime_captured: { rz: { ...life(), 'POST /orders': { id: ORDER } } },
+  report_paid_10_min_ago: { rz: report(600) },
+  report_paid_70_min_ago: { rz: report(70 * 60) },
+  report_at_limit: { rz: report(600, { notes: { fh_activations: '2' } }) },
+  report_no_payment_time: { rz: report(600, { created_at: undefined }) },
+  play_report: { play: [{ purchaseState: 0, consumptionState: 1, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 20 * 60 * 1000) }] },
+  play_report_ended: { play: [{ purchaseState: 0, consumptionState: 1, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 2 * 3600 * 1000) }] },
   lifetime_usd: { rz: life({ amount: 1999, currency: 'USD' }, { amount: 1999, currency: 'USD' }) },
   lifetime_old_price: { rz: life({ amount: 79900, notes: [] }, { amount: 79900 }) },
   lifetime_notes4: { rz: life({ notes: { product: 'finealth', plan: 'pro_lifetime', fh_activations: '4' } }) },

@@ -35,7 +35,7 @@ TC-W-HOM-001 Hero shows the promise, two actions and a live example score from t
     ${chips}=    Get Element Count    css=[data-testid="hero-trust"] li
     Should Be Equal As Integers    ${chips}    4
     Element Should Contain    css=[data-testid="hero-trust"]    No login, no bank link
-    Element Should Contain    css=[data-testid="hero-trust"]    Pro from ₹17 a month
+    Element Should Contain    css=[data-testid="hero-trust"]    Pro report ₹19, no subscription
     Page Should Contain Element    css=main h1    limit=1
     Page Should Have No Console Problems
 
@@ -152,9 +152,9 @@ TC-W-HOM-007 The quick calculators card lists what is on that page and opens it
 TC-W-HOM-008 Switching the header currency to GBP changes the Pro price on the home page and keeps one region control
     [Tags]    regression    P2
     Open Finealth    /
-    Element Should Contain    css=[data-testid="plan-pro-price"]    ₹199
+    Element Should Contain    css=[data-testid="plan-pro-price"]    ₹19
     Select From List By Value    css=header select[aria-label="Currency"]    GBP
-    Wait Until Element Contains    css=[data-testid="plan-pro-price"]    US$7.99
+    Wait Until Element Contains    css=[data-testid="plan-pro-price"]    US$0.99
     ${selects}=    Get Element Count    css=select[aria-label="Currency"]
     Should Be Equal As Integers    ${selects}    1    There is one region control (the header Currency)
     Evidence    Pro price follows the currency
@@ -193,17 +193,16 @@ TC-W-HOM-011 Free vs Pro shows what each plan includes and the price for the vis
     Element Should Contain    css=[data-testid="plan-free"]    ₹0
     Element Should Contain    css=[data-testid="plan-free"]    Debt planner for up to 3 debts
     Element Should Contain    css=[data-testid="plan-free"]    Goal planner for 1 goal
-    Element Text Should Be    css=[data-testid="plan-pro-price"]    ₹199
-    Element Should Contain    css=[data-testid="plan-pro"]    ₹499 once
+    Element Text Should Be    css=[data-testid="plan-pro-price"]    ₹19
+    Element Should Contain    css=[data-testid="plan-pro"]    a report · no subscription
     ${features}=    Get Element Count    css=[data-testid="plan-pro"] li
     Should Be Equal As Integers    ${features}    7
     Element Should Contain    css=[data-testid="plan-pro"]    Retirement odds.
     Evidence    Free and Pro in rupees
     Click Element    css=[data-testid="plans-pricing"]
     Wait Until Location Contains    /pricing/
-    Test Id Text Should Be    price-yearly    ₹199
-    Test Id Text Should Be    price-lifetime    ₹499
-    Evidence    Pricing shows the same prices
+    Test Id Text Should Be    price-report    ₹19
+    Evidence    Pricing shows the same price
 
 TC-W-HOM-012 Questions open one at a time and the page carries FAQPage structured data
     [Tags]    regression    P2

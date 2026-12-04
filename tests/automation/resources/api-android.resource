@@ -15,7 +15,7 @@ ${INVALID_KEY}    That licence key is not valid. Check the key on your Finealth 
 ${REFUNDED}       This purchase was refunded, so Pro is no longer active.
 ${TOO_MANY}       This licence key has been activated on too many browsers. Contact support to reset it.
 ${BAD_PAYMENT}    We could not confirm this payment.
-${INTL_OFF}       International payments are not enabled yet.
+${REPORT_ENDED}   This report unlock has ended. Unlock again on the pricing page to see the full report.
 ${PAUSED}         Buying Pro is paused for a short while. Please try again later.
 
 *** Keywords ***

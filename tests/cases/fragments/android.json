@@ -581,7 +581,7 @@
     "Preconditions": "Finealth Android app (Expo build of apps/mobile, staging profile) installed on an emulator or phone; Maestro flow starts with clearState (fresh storage, free plan, currency INR)",
     "Test Data": "Licence key \"not-a-key\"",
     "Steps": "1. More → Get Finealth Pro\n2. Scroll through the plans\n3. Type \"not-a-key\" as licence key and tap Activate",
-    "Expected Result": "1. The Pro screen opens\n2. Three plans with prices and Buy buttons\n3. A message asks for the pay_… or sub_… ID; no request is sent",
+    "Expected Result": "1. The Pro screen opens\n2. The report unlock (plan-pro_report) with its price, \"1 hour\" and an Unlock my report button\n3. A message asks for the pay_… or sub_… ID; no request is sent",
     "Automatable": "Y",
     "Automation Script": "tests/mobile/flows/pro.yaml :: TC-M-PRO-010",
     "Status": "Not run",
@@ -838,5 +838,26 @@
     "Automation Script": "packages/finance-core/src/schema.test.ts :: rejects a hostile backup; packages/finance-core/src/schema.test.ts :: retirement caps the plan at 120 years",
     "Status": "Not run",
     "Remarks / old TC ID": "Review finding SEC-1"
+  },
+  {
+    "TC ID": "TC-M-PRO-018",
+    "Feature": "Android Pro",
+    "Platform": "Android",
+    "Test Type": "Functional",
+    "Scenario": "Positive",
+    "Test Case Description": "A Google Play report unlock (consumable pro_report) is Pro for its hour, never refreshed, then deleted from the phone",
+    "REQ / NFR": "REQ-027, REQ-028, REQ-029, NFR-016",
+    "Priority": "P1",
+    "Sanity": "N",
+    "Regression": "Y",
+    "Integration": "N",
+    "Preconditions": "Unit test on the pure app logic (npm test -w @finealth/mobile); no device needed",
+    "Test Data": "Signed pro_report token expiring 30 minutes after activation",
+    "Steps": "1. Activate a Play report purchase\n2. Open the app again within the hour\n3. Open the app after the hour",
+    "Expected Result": "1. Sent to /api/v1/play/verify as productId pro_report, kind product; stored with plan pro_report\n2. Pro, with no network call (an unlock cannot be extended)\n3. Free with \"Your report unlock has ended…\"; the record is deleted; no network call",
+    "Automatable": "Y",
+    "Automation Script": "apps/mobile/__tests__/pro.test.ts :: a Play report unlock is stored with its plan; apps/mobile/__tests__/pro.test.ts :: retention: once the hour is over",
+    "Status": "Not run",
+    "Remarks / old TC ID": "New case (pay per report, 4 Dec 2026). Consuming the purchase after the check (billing.ts acknowledge) needs a device: covered by TC-M-PRO-012's manual Play test purchase"
   }
 ]

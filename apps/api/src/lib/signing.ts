@@ -63,7 +63,9 @@ export interface IssueOptions {
 export async function issueToken(env: Env, signer: CryptoKey, plan: ProPlan, src: LicenceClaims['src'], opts: IssueOptions = {}) {
   const now = opts.now ?? nowSeconds();
   const exp = Math.min(now + TOKEN_TTL_SECONDS, opts.storeExpiry ?? Number.POSITIVE_INFINITY);
-  if (exp <= now) throw new HttpError(403, 'expired', 'This subscription has ended. Renew it to keep Pro.');
+  if (exp <= now) {
+    throw new HttpError(403, 'expired', plan === 'pro_report' ? 'This report unlock has ended. Unlock again to see the full report.' : 'This subscription has ended. Renew it to keep Pro.');
+  }
   const claims: LicenceClaims = { v: 1, plan, src, iat: now, exp, ...(opts.kh ? { kh: opts.kh } : {}), env: envName(env) };
   return signLicence(claims, signer);
 }

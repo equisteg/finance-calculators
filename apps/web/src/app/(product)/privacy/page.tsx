@@ -14,11 +14,21 @@ export default function Page() {
       </p>
       <h2>What reaches our server</h2>
       <ul>
-        <li>When you buy or restore Pro, your browser sends the Razorpay payment or subscription ID (or Google Play purchase token) to our licence service, which checks it with the store and returns a signed Pro token. We do not store it. Our logs keep only a short, irreversible fingerprint of the ID for 3 days.</li>
+        <li>When you unlock or restore Pro, your browser sends the Razorpay payment ID (or Google Play purchase token) to our licence service, which checks it with the store and returns a signed Pro token. We do not store it: there is no database. Our logs keep only a short, irreversible fingerprint of the ID, for at most 3 days.</li>
         <li>Like every website, our hosting provider (Cloudflare) processes your IP address to deliver pages and stop abuse. We do not keep it.</li>
       </ul>
       <h2>Payments</h2>
-      <p>Payments are handled by Razorpay (web) and Google Play (Android). They collect the details needed to take your payment under their own privacy policies. We never see your card or bank details.</p>
+      <p>
+        Pro is pay per report: each payment unlocks Pro for one hour, with no subscription and nothing saved on file. Payments are handled by Razorpay (web) and Google Play (Android). They collect the details needed to take your payment and keep their payment records under their own privacy policies and the law that applies to them. We never see your card or bank details and we keep no payment details of our own.
+      </p>
+      <h2>How long we keep things</h2>
+      <ul data-testid="retention-policy">
+        <li><strong>Your financial numbers:</strong> only on your device, until you delete them (My Plan → Delete my data) or clear your browser&apos;s site data.</li>
+        <li><strong>Your Pro unlock:</strong> the payment ID and the signed Pro token stay in your browser while the unlock lasts. When the hour is over they are deleted from your browser automatically the next time Finealth opens.</li>
+        <li><strong>Our server:</strong> keeps nothing. No database, no payment records, no account.</li>
+        <li><strong>Our logs:</strong> a short, irreversible fingerprint of the payment ID and the result of the check, with no IP address or financial numbers, kept by Cloudflare for at most 3 days and then deleted automatically.</li>
+        <li><strong>Razorpay and Google Play:</strong> keep the record of your payment, and a count of the browsers it was opened on, as their own records under their policies and the law. We do not copy them.</li>
+      </ul>
       <h2>Advertising (free plan only)</h2>
       <p>
         Free users may see Google AdSense ads. Google may use cookies to show and measure ads; in the EEA, UK and Switzerland we ask for your consent first. Pro users load no ad code at all. Learn more at google.com/policies/technologies/ads.

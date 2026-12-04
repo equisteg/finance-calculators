@@ -3,9 +3,11 @@ import { envMatches, importVerifyKey, nowSeconds, TOKEN_REFRESH_SECONDS, verifyL
 
 /**
  * Pro on the web, without accounts:
- * - Pro is bought with Razorpay Checkout (lib/checkout.ts). The licence key IS the Razorpay id of the purchase:
- *   the payment id (pay_…) for Lifetime, the subscription id (sub_…) for Yearly. apps/api checks it with Razorpay and
- *   returns a short-lived Ed25519-signed token (≤ 7 days); nothing is stored on our server.
+ * - Pay per report: a report unlock is bought with Razorpay Checkout (lib/checkout.ts) and opens every Pro feature for
+ *   one hour from the payment. The key IS the Razorpay payment id (pay_…). apps/api checks it with Razorpay and returns a
+ *   short-lived Ed25519-signed token that ends with the unlock; nothing is stored on our server.
+ * - Retired plans bought before 4 Dec 2026 (Lifetime pay_…, Yearly sub_…) keep working the same way until they end.
+ * - Retention: once a report unlock has ended its record (key + token) is deleted from this browser automatically.
  * - On another browser the buyer pastes that id on /pro ("Restore Pro").
  * - Pro is granted ONLY by a token whose signature verifies with NEXT_PUBLIC_LICENCE_PUBLIC_KEY, has not expired and
  *   (when both are known) was issued by the API of the same environment (claim `env` = NEXT_PUBLIC_ENV).
@@ -13,8 +15,11 @@ import { envMatches, importVerifyKey, nowSeconds, TOKEN_REFRESH_SECONDS, verifyL
  * - Background refreshes send the stored token with the key: the API counts a refresh as a new activation unless that
  *   token proves this browser already activated the key (apps/api/src/routes/licence.ts).
  */
-export type WebPlan = 'pro_yearly' | 'pro_lifetime';
-export const WEB_PLANS: WebPlan[] = ['pro_yearly', 'pro_lifetime'];
+/** Plans a browser can hold: the report unlock on sale now, and the retired Yearly / Lifetime. */
+export type WebPlan = 'pro_report' | 'pro_yearly' | 'pro_lifetime';
+export const WEB_PLANS: WebPlan[] = ['pro_report', 'pro_yearly', 'pro_lifetime'];
+/** Shown once when an ended report unlock is removed from this browser. */
+export const REPORT_ENDED_NOTICE = 'Your report unlock has ended and was removed from this browser.';
 
 export interface StoredPro {
   key: string;
@@ -48,9 +53,9 @@ export interface KV {
 }
 
 export const PRO_KEY = 'finealth.pro.v1';
-/** Razorpay payment id (Lifetime) or subscription id (Yearly). Older Gumroad keys no longer match → treated as free. */
+/** Razorpay payment id (report unlock, retired Lifetime) or subscription id (retired Yearly). Older Gumroad keys no longer match → treated as free. */
 const KEY_RE = /^(pay|sub)_[A-Za-z0-9]{8,40}$/;
-export const KEY_HINT = 'Paste the payment ID (pay_…) or subscription ID (sub_…) from your Razorpay receipt.';
+export const KEY_HINT = 'Paste the payment ID (pay_…) from your Razorpay receipt (or the sub_… ID of an older yearly plan).';
 
 export const normaliseKey = (k: string) => k.trim().replace(/\s+/g, '');
 export const isPlausibleKey = (k: string) => KEY_RE.test(normaliseKey(k));
@@ -89,7 +94,7 @@ export function clearStoredPro(kv: KV | null): void {
 const MESSAGES: Record<ApiErrorCode, string> = {
   invalid_key: `That ID was not recognised. ${KEY_HINT}`,
   refunded: 'This purchase was refunded, so Pro is no longer active on this browser.',
-  expired: 'This subscription has ended. Buy Pro again on the pricing page to keep Pro.',
+  expired: 'This Pro purchase has ended. Unlock a report again on the pricing page whenever you need one.',
   too_many_activations: 'This licence key has been activated on too many browsers. Contact support to reset it.',
   pending: 'This payment is still processing. Please try again in a few minutes.',
   rate_limited: 'Too many attempts. Please wait a minute and try again.',
@@ -188,6 +193,16 @@ export async function resolvePro(deps: ResolveDeps): Promise<ProStatus> {
   const rolledBack = (stored.lastSeen !== undefined && now < stored.lastSeen - ROLLBACK_SLACK) || (!!verified && now < verified.iat - 300);
   const claims = rolledBack ? null : verified;
   const lastSeen = Math.max(now, stored.lastSeen ?? 0);
+  // A report unlock cannot be extended, so it is never refreshed: Pro while its token is valid, then the record is
+  // deleted from this browser (retention: nothing kept once the hour is over).
+  if (stored.plan === 'pro_report' && !rolledBack) {
+    if (claims && claims.plan === 'pro_report') {
+      if (lastSeen !== stored.lastSeen) writeStoredPro(deps.kv, { ...stored, lastSeen });
+      return { state: 'pro', claims, plan: 'pro_report' };
+    }
+    clearStoredPro(deps.kv);
+    return { state: 'free', notice: REPORT_ENDED_NOTICE };
+  }
   if (!rolledBack && lastSeen !== stored.lastSeen) writeStoredPro(deps.kv, { ...stored, lastSeen });
   if (claims && claims.exp - now > TOKEN_REFRESH_SECONDS) return { state: 'pro', claims, plan: stored.plan };
 

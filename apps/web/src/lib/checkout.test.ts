@@ -62,7 +62,7 @@ function fakeRazorpay(onOpen: (o: RazorpayOptions) => void) {
   return { Ctor, opened };
 }
 
-const orderStart = reply(200, { provider: 'razorpay', keyId: 'rzp_test_abc123', plan: 'pro_lifetime', currency: 'INR', amount: 49900, orderId: ORDER, name: 'Finealth', description: 'Finealth Pro Lifetime' });
+const orderStart = reply(200, { provider: 'razorpay', keyId: 'rzp_test_abc123', plan: 'pro_report', currency: 'INR', amount: 1900, orderId: ORDER, name: 'Finealth', description: 'Finealth Pro report unlock (1 hour)' });
 const paid: RazorpayResponse = { razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: 'sig' };
 
 async function deps(routes: Record<string, Route>, onOpen: (o: RazorpayOptions) => void = (o) => o.handler(paid)) {
@@ -76,24 +76,24 @@ async function deps(routes: Record<string, Route>, onOpen: (o: RazorpayOptions) 
 }
 
 describe('startCheckout', () => {
-  it('order (Lifetime): opens Razorpay with the order, confirms, verifies and stores Pro', async () => {
+  it('order (report unlock): opens Razorpay with the order, confirms, verifies and stores Pro', async () => {
     const k = await keys();
-    const token = await signLicence(claims(), k.sign);
-    const t = await deps({ '/api/v1/checkout': () => orderStart.clone(), '/api/v1/checkout/confirm': () => reply(200, { token, key: PAY, plan: 'pro_lifetime' }) });
+    const token = await signLicence(claims({ plan: 'pro_report', exp: NOW + 3600 }), k.sign);
+    const t = await deps({ '/api/v1/checkout': () => orderStart.clone(), '/api/v1/checkout/confirm': () => reply(200, { token, key: PAY, plan: 'pro_report' }) });
     t.d.publicKey = k.publicB64;
-    const r = await startCheckout('pro_lifetime', 'INR', t.d);
-    expect(r).toMatchObject({ kind: 'success', key: PAY, plan: 'pro_lifetime' });
-    expect(readStoredPro(t.kv)).toEqual({ key: PAY, plan: 'pro_lifetime', token, lastSeen: NOW });
-    expect(t.calls[0]).toEqual({ path: '/api/v1/checkout', body: { plan: 'pro_lifetime', currency: 'INR' } });
+    const r = await startCheckout('pro_report', 'INR', t.d);
+    expect(r).toMatchObject({ kind: 'success', key: PAY, plan: 'pro_report' });
+    expect(readStoredPro(t.kv)).toEqual({ key: PAY, plan: 'pro_report', token, lastSeen: NOW });
+    expect(t.calls[0]).toEqual({ path: '/api/v1/checkout', body: { plan: 'pro_report', currency: 'INR' } });
     expect(t.calls[1]!.body).toEqual({ razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: 'sig' });
     const o = t.opened[0]!;
-    expect(o).toMatchObject({ key: 'rzp_test_abc123', order_id: ORDER, amount: 49900, currency: 'INR', theme: { color: '#A84B2A' } });
+    expect(o).toMatchObject({ key: 'rzp_test_abc123', order_id: ORDER, amount: 1900, currency: 'INR', theme: { color: '#A84B2A' } });
     expect(o.subscription_id).toBeUndefined();
     // We never prefill or collect contact details: Razorpay asks for them.
     expect(o).not.toHaveProperty('prefill');
   });
 
-  it('subscription (Yearly): passes subscription_id without amount; the licence key is the sub_ id', async () => {
+  it('retired subscription (Yearly) still completes: passes subscription_id without amount; the licence key is the sub_ id', async () => {
     const k = await keys();
     const token = await signLicence(claims({ plan: 'pro_yearly' }), k.sign);
     const t = await deps(
@@ -225,7 +225,7 @@ describe('confirmPayment recovery (never lose a paid purchase)', () => {
   it('403 refunded / expired / too_many_activations → their own message, not the recovery message (PAY-12)', async () => {
     for (const [code, re] of [
       ['refunded', /refunded/],
-      ['expired', /subscription has ended/],
+      ['expired', /purchase has ended/],
       ['too_many_activations', /too many browsers/],
     ] as const) {
       const t = await deps({ '/api/v1/checkout/confirm': () => reply(403, { error: { code, message: 'x' } }) });

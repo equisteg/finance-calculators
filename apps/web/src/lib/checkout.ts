@@ -1,9 +1,10 @@
 import type { KV, ProStatus, ResolveDeps, WebPlan } from './pro';
-import { apiMessage, isPlausibleKey, storeVerifiedToken } from './pro';
+import { apiMessage, isPlausibleKey, storeVerifiedToken, WEB_PLANS } from './pro';
 
 /**
  * Buying Pro on the web with Razorpay Standard Checkout, without accounts or a database:
- * 1. POST /api/v1/checkout → apps/api creates a Razorpay order (Lifetime) or subscription (Yearly) and returns its id.
+ * 1. POST /api/v1/checkout → apps/api creates a one-time Razorpay order for a report unlock and returns its id
+ *    (pay per report: no subscriptions; the subscription branches below only finish a checkout opened before the switch).
  * 2. checkout.js is loaded only now (never on page load, never for analytics) and opens Razorpay's own modal.
  *    Razorpay collects the buyer's email/phone and card/UPI details; we never prefill or see them.
  * 3. On success, the handler's ids + signature go to /api/v1/checkout/confirm, which verifies the signature with
@@ -97,7 +98,7 @@ function startError(status: number, body: StartBody): string {
   return START_MESSAGES[code] ?? START_MESSAGES.unavailable!;
 }
 
-/** The id that restores Pro on /pro: the subscription id for Yearly, the payment id for Lifetime. */
+/** The id that restores Pro on /pro: the payment id (report unlock), or the subscription id of an older Yearly checkout. */
 const licenceId = (r: RazorpayResponse) => id(r.razorpay_subscription_id) || id(r.razorpay_payment_id);
 
 /**
@@ -123,7 +124,7 @@ export function readPending(kv: KV | null): PendingConfirm | null {
     const subscriptionId = id(o.subscriptionId);
     const signature = str(o.signature, 200);
     if (!pendingId.startsWith('pay_') || !signature || (!orderId === !subscriptionId)) return null;
-    const plan = o.plan === 'pro_yearly' || o.plan === 'pro_lifetime' ? (o.plan as WebPlan) : undefined;
+    const plan = WEB_PLANS.includes(o.plan as WebPlan) ? (o.plan as WebPlan) : undefined;
     return { pendingId, ...(orderId ? { orderId } : { subscriptionId }), signature, ...(plan ? { plan } : {}) };
   } catch {
     return null;

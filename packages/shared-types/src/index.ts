@@ -3,7 +3,15 @@
  * Nothing here holds personal data: Finealth keeps every financial number on the user's device.
  */
 
-export type ProPlan = 'pro_monthly' | 'pro_yearly' | 'pro_lifetime';
+/**
+ * `pro_report`: pay per report, the only plan on sale (founder decision 4 Dec 2026). One payment unlocks every Pro
+ * feature for REPORT_UNLOCK_SECONDS, counted from the payment time at the store, so it can never be stretched.
+ * `pro_monthly`, `pro_yearly`, `pro_lifetime`: retired plans, no longer sold. Purchases made before 4 Dec 2026 keep
+ * working until they end.
+ */
+export type ProPlan = 'pro_report' | 'pro_monthly' | 'pro_yearly' | 'pro_lifetime';
+/** Plans that can still be bought. */
+export type SellablePlan = 'pro_report';
 
 /** Claims inside the signed Pro token issued by `apps/api` after the store confirms a purchase. Nothing personal. */
 export interface LicenceClaims {
@@ -34,7 +42,7 @@ export interface ApiError {
 
 /** `POST /api/v1/checkout` request. Amounts are never sent by the client. */
 export interface CheckoutRequest {
-  plan: 'pro_yearly' | 'pro_lifetime';
+  plan: SellablePlan;
   currency: 'INR' | 'USD';
 }
 

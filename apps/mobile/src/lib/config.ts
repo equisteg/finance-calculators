@@ -18,8 +18,13 @@ export const config = {
 
 export const EQUISTEG_URL = 'https://equisteg.com';
 
-/** Google Play products (must match Play Console and apps/api wrangler PLAY_SUBSCRIPTION_ID / PLAY_LIFETIME_PRODUCT_ID). */
+/**
+ * Google Play products (must match Play Console and apps/api wrangler PLAY_REPORT_PRODUCT_ID / PLAY_SUBSCRIPTION_ID /
+ * PLAY_LIFETIME_PRODUCT_ID). Only `pro_report` (a consumable in-app product) is sold; the subscription and lifetime
+ * products are retired and kept only so purchases made before 4 Dec 2026 still restore.
+ */
 export const PLAY = {
+  reportProductId: 'pro_report',
   subscriptionId: 'pro',
   basePlans: { pro_monthly: 'monthly', pro_yearly: 'yearly' },
   lifetimeProductId: 'pro_lifetime',

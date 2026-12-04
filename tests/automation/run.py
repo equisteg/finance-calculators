@@ -36,6 +36,8 @@ BUILDS = {'web': ROOT / 'apps/web/out', 'pro': HERE / '.pro-site'}
 PRO_TOKEN_FILE = HERE / '.pro-site.token'
 PRO_TOKEN_REFRESH_FILE = HERE / '.pro-site.token-refresh'
 PRO_TOKEN_EXPIRED_FILE = HERE / '.pro-site.token-expired'
+PRO_TOKEN_REPORT_FILE = HERE / '.pro-site.token-report'
+PRO_TOKEN_REPORT_EXPIRED_FILE = HERE / '.pro-site.token-report-expired'
 
 
 def allowed(url):
@@ -110,6 +112,8 @@ def main():
     token = os.environ.get('PRO_TEST_TOKEN') or (PRO_TOKEN_FILE.read_text().strip() if PRO_TOKEN_FILE.exists() else '')
     token_refresh = PRO_TOKEN_REFRESH_FILE.read_text().strip() if PRO_TOKEN_REFRESH_FILE.exists() else ''
     token_expired = PRO_TOKEN_EXPIRED_FILE.read_text().strip() if PRO_TOKEN_EXPIRED_FILE.exists() else ''
+    token_report = PRO_TOKEN_REPORT_FILE.read_text().strip() if PRO_TOKEN_REPORT_FILE.exists() else ''
+    token_report_expired = PRO_TOKEN_REPORT_EXPIRED_FILE.read_text().strip() if PRO_TOKEN_REPORT_EXPIRED_FILE.exists() else ''
 
     cmd = [sys.executable, '-m', 'robot',
            '--outputdir', str(out), '--output', 'output.xml', '--log', 'log.html', '--report', 'report.html',
@@ -117,7 +121,8 @@ def main():
            '--listener', str(HERE / 'libraries' / 'LiveProgress.py'), '--console', 'quiet', '--runemptysuite',
            '--variable', f'BASE_URL:{base}', '--variable', f'PRO_URL:{pro}',
            '--variable', f'PRO_TOKEN:{token}', '--variable', f'PRO_TOKEN_REFRESH:{token_refresh}',
-           '--variable', f'PRO_TOKEN_EXPIRED:{token_expired}', '--variable', f'ENV:{a.env}', '--variable', f'BROWSER:{a.browser}',
+           '--variable', f'PRO_TOKEN_EXPIRED:{token_expired}', '--variable', f'PRO_TOKEN_REPORT:{token_report}',
+           '--variable', f'PRO_TOKEN_REPORT_EXPIRED:{token_report_expired}', '--variable', f'ENV:{a.env}', '--variable', f'BROWSER:{a.browser}',
            '--variable', f'HEADLESS:{a.headless}', '--variable', f'SLOW:{a.slow}', '--variable', f'RESULTS:{out}',
            '--pythonpath', str(HERE / 'libraries'),
            '--metadata', f'Environment:{a.env} ({base})', '--metadata', f'Browser:{a.browser}']

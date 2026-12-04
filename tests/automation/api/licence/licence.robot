@@ -115,3 +115,28 @@ TC-A-LIC-009 Unreadable invoices or a missing signing key answer 503 and never g
     ${k}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}"}    lifetime_captured    env={"LICENCE_SIGNING_KEY": null}
     API Error Should Be    ${k}    503    unavailable
     No Upstream Calls    ${k}
+
+TC-A-LIC-010 A report unlock gives a pro_report token that ends 1 hour after the payment, however often the key is sent
+    [Tags]    sanity    regression    integration    P1
+    ${r}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_paid_10_min_ago
+    Log API Result    ${r}
+    Token Should Be    ${r}    pro_report
+    Token Expiry Should Be About    ${r}    ${50 * 60}
+    ${n}=    Patched Notes    ${r}    /payments/${PAY}
+    Should Be Equal    ${n}[fh_activations]    1
+    ${again}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_paid_10_min_ago
+    Token Expiry Should Be About    ${again}    ${50 * 60}
+
+TC-A-LIC-011 After its hour a report unlock is refused with the report message and nothing is counted
+    [Tags]    regression    integration    P1
+    ${r}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_paid_70_min_ago
+    API Error Should Be    ${r}    403    expired    ${REPORT_ENDED}
+    No Patch    ${r}
+    ${t}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}"}    report_no_payment_time
+    API Error Should Be    ${t}    400    invalid_key
+
+TC-A-LIC-012 A report unlock opens on at most 2 browsers whatever MAX_ACTIVATIONS says
+    [Tags]    regression    integration    P2
+    ${r}=    Call API    POST    /api/v1/licence/verify    {"key": "${PAY}", "activate": true}    report_at_limit    env={"MAX_ACTIVATIONS": "9"}
+    API Error Should Be    ${r}    403    too_many_activations
+    No Patch    ${r}

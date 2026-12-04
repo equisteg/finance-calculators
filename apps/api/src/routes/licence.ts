@@ -1,5 +1,8 @@
 // POST /api/v1/licence/verify — web Pro via Razorpay. Stateless: Razorpay is the only record of a purchase.
-// The licence key is the Razorpay id the buyer got at checkout: pay_… (lifetime payment) or sub_… (yearly subscription).
+// The licence key is the Razorpay id the buyer got at checkout: pay_… (a report unlock, or a retired lifetime payment)
+// or sub_… (a retired yearly subscription, bought before pay per report started on 4 Dec 2026).
+// A report unlock (order notes plan = pro_report) is Pro for REPORT_UNLOCK_SECONDS from the payment's created_at: the
+// token never outlives that, however often the key is re-sent, so nothing has to be stored to stop re-use.
 // A pay_… id of a SUBSCRIPTION charge (from a renewal receipt) is resolved to its subscription (payment.invoice_id →
 // invoice.subscription_id) and answered as that sub_… key (returned as `key` so the client can keep it).
 // Every call asks Razorpay "is this still paid?" and returns a short-lived signed token (see lib/razorpay.ts for the API).
@@ -14,9 +17,10 @@
 //   pay_: the counter is on that payment. sub_: subscription notes cannot be updated through the API, so the counter is on
 //   the subscription's first paid payment (from its invoices). Read-modify-write: best effort (RSK-104).
 import { Hono } from 'hono';
-import { licenceKeyHash, verifyLicenceSignature } from '../../../../packages/finance-core/src/licence.ts';
+import { licenceKeyHash, REPORT_MAX_ACTIVATIONS, REPORT_UNLOCK_SECONDS, verifyLicenceSignature } from '../../../../packages/finance-core/src/licence.ts';
 import type { AppEnv, Env } from '../env.ts';
-import { PRODUCT_NOTE, RENEWAL_GRACE_SECONDS, type WebPlan } from '../config/skus.ts';
+import type { ProPlan } from '@finealth/shared-types';
+import { ORDER_PLANS, PRODUCT_NOTE, RENEWAL_GRACE_SECONDS, type OrderPlan } from '../config/skus.ts';
 import { configured, HttpError, readJsonObject, unavailable } from '../lib/http.ts';
 import {
   isNotFound,
@@ -37,6 +41,7 @@ import { envName, issueToken, loadVerifier, nowSeconds, requireSigner } from '..
 export const INVALID_KEY_MESSAGE = 'That licence key is not valid. Check the key on your Finealth Pro receipt (it starts with pay_ or sub_).';
 export const TOO_MANY_ACTIVATIONS_MESSAGE = 'This licence key has been activated on too many browsers. Contact support to reset it.';
 export const REFUNDED_MESSAGE = 'This purchase was refunded, so Pro is no longer active.';
+export const REPORT_ENDED_MESSAGE = 'This report unlock has ended. Unlock again on the pricing page to see the full report.';
 export const KEY_PATTERN = /^(pay|sub)_[A-Za-z0-9]{8,40}$/;
 export const DEFAULT_MAX_ACTIVATIONS = 5;
 /** A refresh token older than this (by iat) no longer proves an earlier activation. */
@@ -48,7 +53,9 @@ const INVOICE_ID = /^inv_[A-Za-z0-9]{6,40}$/;
 const invalidKey = () => new HttpError(400, 'invalid_key', INVALID_KEY_MESSAGE);
 const pending = () => new HttpError(409, 'pending', 'Your payment is still being processed. Please try again in a minute.');
 const refunded = () => new HttpError(403, 'refunded', REFUNDED_MESSAGE);
-const maxActivations = (env: Env) => {
+const reportEnded = () => new HttpError(403, 'expired', REPORT_ENDED_MESSAGE);
+const maxActivations = (env: Env, plan: OrderPlan | 'pro_yearly') => {
+  if (plan === 'pro_report') return REPORT_MAX_ACTIVATIONS;
   const n = Number.parseInt(env.MAX_ACTIVATIONS ?? '', 10);
   return Number.isInteger(n) && n > 0 ? n : DEFAULT_MAX_ACTIVATIONS;
 };
@@ -75,7 +82,7 @@ export interface ResolveOptions {
 }
 type Log = (result: string, extra?: Record<string, unknown>) => void;
 export interface Resolved {
-  plan: WebPlan;
+  plan: ProPlan;
   storeExpiry?: number;
   /** The key the buyer should keep (sub_… when a subscription charge's pay_… id was sent). */
   key: string;
@@ -198,7 +205,7 @@ export async function resolveRazorpayKey(env: Env, cfg: RazorpayConfig, key: str
             log('activation_skipped', { reason: 'payment_unreadable', upstream: upstream(e) });
           }
         }
-        if (p) await countActivation(env, cfg, counterId, p, log, confirm);
+        if (p) await countActivation(env, cfg, counterId, p, log, confirm, 'pro_yearly');
       }
     }
     return { plan: 'pro_yearly', storeExpiry, key: subId };
@@ -217,16 +224,17 @@ export async function resolveRazorpayKey(env: Env, cfg: RazorpayConfig, key: str
     return resolveSubscription(inv.subscription_id);
   }
 
-  // Lifetime: the payment must belong to an order WE created (notes set by /checkout, amount = our price that day).
-  // Payment notes are never trusted for product/plan: whoever pays can put anything there.
+  // Report unlock or retired lifetime: the payment must belong to an order WE created (notes set by /checkout, amount =
+  // our price that day). Payment notes are never trusted for product/plan: whoever pays can put anything there.
   if (typeof p.order_id !== 'string' || !ORDER_ID.test(p.order_id)) throw notOurs('no_order');
   if (opts.orderId && p.order_id !== opts.orderId) throw notOurs('order_mismatch');
   const o = await fetchOr<RzOrder>(`/orders/${p.order_id}`);
   const on = notesOf(o.notes);
+  const plan = ORDER_PLANS.find((x) => x === on.plan);
   if (
     (o.id !== undefined && o.id !== p.order_id) ||
     on.product !== PRODUCT_NOTE ||
-    on.plan !== 'pro_lifetime' ||
+    !plan ||
     typeof o.amount !== 'number' ||
     o.amount !== p.amount ||
     typeof o.currency !== 'string' ||
@@ -238,6 +246,17 @@ export async function resolveRazorpayKey(env: Env, cfg: RazorpayConfig, key: str
   if (isRefunded(p)) {
     log('refunded');
     throw refunded();
+  }
+  // A report unlock ends REPORT_UNLOCK_SECONDS after the payment. Checked before capture and before counting, so an
+  // ended unlock never uses up an activation. No payment time → refuse (fail closed: we cannot bound it).
+  let storeExpiry: number | undefined;
+  if (plan === 'pro_report') {
+    if (typeof p.created_at !== 'number' || !Number.isInteger(p.created_at) || p.created_at <= 0) throw notOurs('no_payment_time');
+    storeExpiry = p.created_at + REPORT_UNLOCK_SECONDS;
+    if (storeExpiry <= nowSeconds()) {
+      log('expired', { status: 'report_ended' });
+      throw reportEnded();
+    }
   }
   let paid = p;
   if (p.status === 'authorized') {
@@ -256,8 +275,8 @@ export async function resolveRazorpayKey(env: Env, cfg: RazorpayConfig, key: str
     }
   }
   if (paid.status !== 'captured') throw notOurs(`status_${String(paid.status).slice(0, 20)}`);
-  if (await shouldCount(key)) await countActivation(env, cfg, key, paid, log, confirm);
-  return { plan: 'pro_lifetime', key };
+  if (await shouldCount(key)) await countActivation(env, cfg, key, paid, log, confirm, plan);
+  return { plan, key, ...(storeExpiry !== undefined ? { storeExpiry } : {}) };
 }
 
 /**
@@ -265,7 +284,7 @@ export async function resolveRazorpayKey(env: Env, cfg: RazorpayConfig, key: str
  * `confirm`: a repeat /checkout/confirm for the same payment (fh_confirmed = '1') does not count again.
  * Read-modify-write without a lock: two activations at the same instant can both read N (best effort, RSK-104).
  */
-async function countActivation(env: Env, cfg: RazorpayConfig, paymentId: string, p: RzPayment, log: Log, confirm: boolean): Promise<void> {
+async function countActivation(env: Env, cfg: RazorpayConfig, paymentId: string, p: RzPayment, log: Log, confirm: boolean, plan: OrderPlan | 'pro_yearly'): Promise<void> {
   const notes = notesOf(p.notes);
   if (confirm && notes.fh_confirmed === '1') {
     log('confirm_repeat');
@@ -273,7 +292,7 @@ async function countActivation(env: Env, cfg: RazorpayConfig, paymentId: string,
   }
   const raw = Number.parseInt(String(notes.fh_activations ?? '0'), 10);
   const used = Number.isInteger(raw) && raw > 0 ? raw : 0;
-  if (used >= maxActivations(env)) {
+  if (used >= maxActivations(env, plan)) {
     log('too_many_activations', { activations: used });
     throw new HttpError(403, 'too_many_activations', TOO_MANY_ACTIVATIONS_MESSAGE);
   }

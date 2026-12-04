@@ -13,8 +13,8 @@ import type { Env } from '../src/env.ts';
 import app from '../src/index.ts';
 import { resetGoogleTokenCache } from '../src/lib/google.ts';
 import { scrub } from '../src/lib/scrub.ts';
-import { CHECKOUT_PAUSED_MESSAGE, INTERNATIONAL_DISABLED_MESSAGE, INVALID_PAYMENT_MESSAGE } from '../src/routes/checkout.ts';
-import { INVALID_KEY_MESSAGE, REFUNDED_MESSAGE, TOO_MANY_ACTIVATIONS_MESSAGE } from '../src/routes/licence.ts';
+import { CHECKOUT_PAUSED_MESSAGE, INVALID_PAYMENT_MESSAGE } from '../src/routes/checkout.ts';
+import { INVALID_KEY_MESSAGE, REFUNDED_MESSAGE, REPORT_ENDED_MESSAGE, TOO_MANY_ACTIVATIONS_MESSAGE } from '../src/routes/licence.ts';
 
 const BASE = 'https://finealth.test';
 const RZ = 'https://api.razorpay.com/v1';
@@ -61,6 +61,7 @@ const env = (over: Partial<Env> = {}): Env => ({
   PLAY_PACKAGE_NAME: 'com.tezech.finealth',
   PLAY_SUBSCRIPTION_ID: 'pro',
   PLAY_LIFETIME_PRODUCT_ID: 'pro_lifetime',
+  PLAY_REPORT_PRODUCT_ID: 'pro_report',
   LICENCE_SIGNING_KEY: signingKeyB64,
   GOOGLE_PLAY_SA_KEY: saJson,
   ...over,
@@ -236,7 +237,7 @@ describe('platform', () => {
     rz({ ...life(), 'POST /orders': { id: ORDER } });
     for (const [path, body, ip] of [
       ['/api/v1/licence/verify', { key: PAY }, '203.0.113.9'],
-      ['/api/v1/checkout', { plan: 'pro_lifetime', currency: 'INR' }, '203.0.113.10'],
+      ['/api/v1/checkout', { plan: 'pro_report', currency: 'INR' }, '203.0.113.10'],
     ] as const) {
       const statuses: number[] = [];
       for (let i = 0; i < 6; i++) statuses.push((await post(path, body, { ip })).status);
@@ -265,51 +266,39 @@ describe('platform', () => {
 });
 
 describe('POST /api/v1/checkout (Razorpay)', () => {
-  it('lifetime → order at the server price; the client cannot change the amount (TC-A-008)', async () => {
+  it('report unlock → one-time order at the server price; the client cannot change the amount (TC-A-008)', async () => {
     rz({ 'POST /orders': { id: ORDER, status: 'created' } });
-    const res = await post('/api/v1/checkout', { plan: 'pro_lifetime', currency: 'INR', amount: 100 });
+    const res = await post('/api/v1/checkout', { plan: 'pro_report', currency: 'INR', amount: 100 });
     expect(res.status).toBe(200);
     const text = await res.text();
-    expect(JSON.parse(text)).toEqual({ provider: 'razorpay', keyId: KEY_ID, plan: 'pro_lifetime', currency: 'INR', amount: 49900, orderId: ORDER, name: 'Finealth', description: 'Finealth Pro, lifetime' });
+    expect(JSON.parse(text)).toEqual({ provider: 'razorpay', keyId: KEY_ID, plan: 'pro_report', currency: 'INR', amount: 1900, orderId: ORDER, name: 'Finealth', description: 'Finealth Pro report unlock (1 hour)' });
     expect(text).not.toContain(KEY_SECRET);
     const sent = JSON.parse(String((calls('POST', '/orders')[0]![1] as RequestInit).body));
-    expect(sent).toMatchObject({ amount: 49900, currency: 'INR', notes: { product: 'finealth', plan: 'pro_lifetime' } });
+    expect(sent).toMatchObject({ amount: 1900, currency: 'INR', notes: { product: 'finealth', plan: 'pro_report' } });
     expect(sent.receipt).toMatch(/^fh-[0-9a-f]{24}$/);
     expect(logs.join('\n')).not.toContain(KEY_SECRET);
   });
 
-  it('lifetime in USD → 1999 cents', async () => {
+  it('report unlock in USD → 99 cents', async () => {
     rz({ 'POST /orders': { id: ORDER } });
-    const res = await post('/api/v1/checkout', { plan: 'pro_lifetime', currency: 'USD' });
-    expect(await res.json()).toMatchObject({ amount: 1999, currency: 'USD', orderId: ORDER });
-    expect(JSON.parse(String((calls('POST', '/orders')[0]![1] as RequestInit).body))).toMatchObject({ amount: 1999, currency: 'USD' });
+    const res = await post('/api/v1/checkout', { plan: 'pro_report', currency: 'USD' });
+    expect(await res.json()).toMatchObject({ amount: 99, currency: 'USD', orderId: ORDER });
+    expect(JSON.parse(String((calls('POST', '/orders')[0]![1] as RequestInit).body))).toMatchObject({ amount: 99, currency: 'USD' });
   });
 
-  it('yearly → subscription from the configured plan id (TC-A-008)', async () => {
-    rz({ 'POST /subscriptions': { id: SUB, status: 'created' } });
-    const inr = await post('/api/v1/checkout', { plan: 'pro_yearly', currency: 'INR' });
-    expect(await inr.json()).toEqual({ provider: 'razorpay', keyId: KEY_ID, plan: 'pro_yearly', currency: 'INR', amount: 19900, subscriptionId: SUB, name: 'Finealth', description: 'Finealth Pro, yearly' });
-    expect(JSON.parse(String((calls('POST', '/subscriptions')[0]![1] as RequestInit).body))).toEqual({
-      plan_id: PLAN_INR,
-      total_count: 10,
-      customer_notify: true,
-      notes: { product: 'finealth', plan: 'pro_yearly' },
-    });
-    await post('/api/v1/checkout', { plan: 'pro_yearly', currency: 'USD' });
-    expect(JSON.parse(String((calls('POST', '/subscriptions')[1]![1] as RequestInit).body))).toMatchObject({ plan_id: PLAN_USD });
-  });
-
-  it('USD yearly without a USD plan → 503 "International payments are not enabled yet." (no INR fallback) (TC-A-009)', async () => {
-    rz({});
-    const res = await post('/api/v1/checkout', { plan: 'pro_yearly', currency: 'USD' }, { env: env({ RAZORPAY_PLAN_ID_YEARLY_USD: '<razorpay-plan-id-yearly-usd>' }) });
-    expect(res.status).toBe(503);
-    expect(await errOf(res)).toEqual({ code: 'unavailable', message: INTERNATIONAL_DISABLED_MESSAGE });
+  it('retired plans (yearly, lifetime, monthly) can no longer be bought: 400, no subscription or order created (TC-A-009)', async () => {
+    rz({ 'POST /orders': { id: ORDER }, 'POST /subscriptions': { id: SUB } });
+    for (const plan of ['pro_yearly', 'pro_lifetime', 'pro_monthly']) {
+      const res = await post('/api/v1/checkout', { plan, currency: 'INR' });
+      expect(res.status).toBe(400);
+      expect((await errOf(res)).code).toBe('invalid_request');
+    }
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('missing keys or signing key → 503 without calling Razorpay', async () => {
     for (const over of [{ RAZORPAY_KEY_ID: undefined }, { RAZORPAY_KEY_SECRET: undefined }, { RAZORPAY_KEY_ID: '<razorpay-key-id>' }, { LICENCE_SIGNING_KEY: undefined }]) {
-      const res = await post('/api/v1/checkout', { plan: 'pro_lifetime', currency: 'INR' }, { env: env(over) });
+      const res = await post('/api/v1/checkout', { plan: 'pro_report', currency: 'INR' }, { env: env(over) });
       expect(res.status).toBe(503);
       expect((await errOf(res)).code).toBe('unavailable');
     }
@@ -318,7 +307,7 @@ describe('POST /api/v1/checkout (Razorpay)', () => {
 
   it('test key in production / live key in dev or staging → 503 and logged (TC-A-014)', async () => {
     for (const e of [env({ ENVIRONMENT: 'production' }), env({ RAZORPAY_KEY_ID: LIVE_KEY_ID }), env({ ENVIRONMENT: 'staging', RAZORPAY_KEY_ID: LIVE_KEY_ID })]) {
-      const res = await post('/api/v1/checkout', { plan: 'pro_lifetime', currency: 'INR' }, { env: e });
+      const res = await post('/api/v1/checkout', { plan: 'pro_report', currency: 'INR' }, { env: e });
       expect(res.status).toBe(503);
       for (const path of ['/api/v1/licence/verify', '/api/v1/checkout/confirm']) {
         const r = await post(path, { key: PAY, razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: 'a'.repeat(64) }, { env: e });
@@ -331,13 +320,13 @@ describe('POST /api/v1/checkout (Razorpay)', () => {
 
   it('live key in production is accepted', async () => {
     fetchMock.mockResolvedValue(json({ id: ORDER }));
-    const res = await post('/api/v1/checkout', { plan: 'pro_lifetime', currency: 'INR' }, { env: env({ ENVIRONMENT: 'production', RAZORPAY_KEY_ID: LIVE_KEY_ID }) });
+    const res = await post('/api/v1/checkout', { plan: 'pro_report', currency: 'INR' }, { env: env({ ENVIRONMENT: 'production', RAZORPAY_KEY_ID: LIVE_KEY_ID }) });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ keyId: LIVE_KEY_ID });
   });
 
   it('bad plan / currency → 400 invalid_request', async () => {
-    for (const body of [{ plan: 'gold', currency: 'INR' }, { plan: 'pro_lifetime', currency: 'EUR' }, { plan: 'pro_monthly', currency: 'INR' }, {}]) {
+    for (const body of [{ plan: 'gold', currency: 'INR' }, { plan: 'pro_report', currency: 'EUR' }, { plan: 'pro_monthly', currency: 'INR' }, {}]) {
       const res = await post('/api/v1/checkout', body);
       expect(res.status).toBe(400);
       expect((await errOf(res)).code).toBe('invalid_request');
@@ -347,28 +336,28 @@ describe('POST /api/v1/checkout (Razorpay)', () => {
   it('KILL_SWITCHES=checkout → POST /checkout 503 without calling Razorpay; confirm and verify are never switched off', async () => {
     rz({ ...life(), 'POST /orders': { id: ORDER } });
     const e = env({ KILL_SWITCHES: 'foo, checkout' });
-    const res = await post('/api/v1/checkout', { plan: 'pro_lifetime', currency: 'INR' }, { env: e });
+    const res = await post('/api/v1/checkout', { plan: 'pro_report', currency: 'INR' }, { env: e });
     expect(res.status).toBe(503);
     expect(await errOf(res)).toEqual({ code: 'unavailable', message: CHECKOUT_PAUSED_MESSAGE });
     expect(calls('POST', '/orders')).toHaveLength(0);
     expect((await post('/api/v1/licence/verify', { key: PAY }, { env: e })).status).toBe(200);
     const c2 = await post('/api/v1/checkout/confirm', { razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: await hmac(`${ORDER}|${PAY}`) }, { env: e });
     expect(c2.status).toBe(200);
-    expect((await post('/api/v1/checkout', { plan: 'pro_lifetime', currency: 'INR' }, { env: env({ KILL_SWITCHES: 'checkoutx' }) })).status).toBe(200);
+    expect((await post('/api/v1/checkout', { plan: 'pro_report', currency: 'INR' }, { env: env({ KILL_SWITCHES: 'checkoutx' }) })).status).toBe(200);
   });
 
   it('Razorpay 500 / 401 / network on create → 503, sent once (no duplicate orders), upstream status logged', async () => {
     for (const status of [500, 401, 429]) {
       fetchMock.mockReset();
       fetchMock.mockResolvedValue(json({ error: { code: 'SERVER_ERROR' } }, status));
-      const res = await post('/api/v1/checkout', { plan: 'pro_lifetime', currency: 'INR' });
+      const res = await post('/api/v1/checkout', { plan: 'pro_report', currency: 'INR' });
       expect(res.status).toBe(503);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(logs.some((l) => l.includes('"upstream_error"') && l.includes(`"upstream":${status}`))).toBe(true);
     }
     fetchMock.mockReset();
     fetchMock.mockRejectedValue(new TypeError('network down'));
-    expect((await post('/api/v1/checkout', { plan: 'pro_yearly', currency: 'INR' })).status).toBe(503);
+    expect((await post('/api/v1/checkout', { plan: 'pro_report', currency: 'INR' })).status).toBe(503);
   });
 });
 
@@ -891,6 +880,70 @@ describe('POST /api/v1/licence/verify — yearly (sub_…)', () => {
   });
 });
 
+describe('pay per report (pro_report) — Razorpay', () => {
+  const HOUR = 3600;
+  /** A report-unlock payment made `ago` seconds ago, and its own order. */
+  const rep = (ago: number, p: Record<string, unknown> = {}, o: Record<string, unknown> = {}) =>
+    life(
+      { amount: 1900, created_at: now() - ago, notes: [], ...p },
+      { amount: 1900, notes: { product: 'finealth', plan: 'pro_report' }, ...o },
+    );
+
+  it('confirm → pro_report token that ends 1 hour after the payment, not 7 days; activation #1 counted (TC-A-015)', async () => {
+    rz(rep(600));
+    const res = await post('/api/v1/checkout/confirm', { razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: await hmac(`${ORDER}|${PAY}`) });
+    expect(res.status).toBe(200);
+    expect(await res.clone().json()).toMatchObject({ key: PAY, plan: 'pro_report' });
+    const c = (await claimsOf(res))!;
+    expect(c).toMatchObject({ plan: 'pro_report', src: 'razorpay', kh: await licenceKeyHash(PAY) });
+    expect(Math.abs(c.exp - (now() - 600 + HOUR))).toBeLessThanOrEqual(2);
+    expect(patchBody(`/payments/${PAY}`).notes).toEqual({ fh_activations: '1', fh_confirmed: '1' });
+  });
+
+  it('re-sending the key never stretches the unlock: every token ends at payment time + 1 hour (TC-A-015)', async () => {
+    rz(rep(3000, { notes: { fh_activations: '1' } }));
+    const c = (await claimsOf(await post('/api/v1/licence/verify', { key: PAY, activate: true })))!;
+    expect(Math.abs(c.exp - (now() - 3000 + HOUR))).toBeLessThanOrEqual(2);
+  });
+
+  it('after the hour → 403 expired with the report message; nothing captured or counted (TC-A-016)', async () => {
+    rz(rep(HOUR + 5));
+    for (const res of [
+      await post('/api/v1/licence/verify', { key: PAY, activate: true }),
+      await post('/api/v1/checkout/confirm', { razorpay_payment_id: PAY, razorpay_order_id: ORDER, razorpay_signature: await hmac(`${ORDER}|${PAY}`) }),
+    ]) {
+      expect(res.status).toBe(403);
+      expect(await errOf(res)).toEqual({ code: 'expired', message: REPORT_ENDED_MESSAGE });
+    }
+    expect(patched(`/payments/${PAY}`)).toBe(0);
+    expect(calls('POST', `/payments/${PAY}/capture`)).toHaveLength(0);
+  });
+
+  it('opens on at most 2 browsers, whatever MAX_ACTIVATIONS says (TC-A-017)', async () => {
+    rz(rep(60, { notes: { fh_activations: '1' } }));
+    expect((await post('/api/v1/licence/verify', { key: PAY, activate: true }, { env: env({ MAX_ACTIVATIONS: '9' }) })).status).toBe(200);
+    expect(patchBody(`/payments/${PAY}`).notes.fh_activations).toBe('2');
+    rz(rep(60, { notes: { fh_activations: '2' } }));
+    const res = await post('/api/v1/licence/verify', { key: PAY, activate: true }, { env: env({ MAX_ACTIVATIONS: '9' }) });
+    expect(res.status).toBe(403);
+    expect(await errOf(res)).toEqual({ code: 'too_many_activations', message: TOO_MANY_ACTIVATIONS_MESSAGE });
+  });
+
+  it('no payment time, or a refunded unlock → refused (fail closed) (TC-A-016)', async () => {
+    rz(rep(60, { created_at: undefined }));
+    expect((await errOf(await post('/api/v1/licence/verify', { key: PAY, activate: true }))).code).toBe('invalid_key');
+    rz(rep(60, { amount_refunded: 1900 }));
+    expect(await errOf(await post('/api/v1/licence/verify', { key: PAY, activate: true }))).toEqual({ code: 'refunded', message: REFUNDED_MESSAGE });
+  });
+
+  it('a report payment against a lifetime-priced or foreign order is not ours', async () => {
+    rz(rep(60, {}, { amount: 49900 }));
+    expect((await errOf(await post('/api/v1/licence/verify', { key: PAY, activate: true }))).code).toBe('invalid_key');
+    rz(rep(60, {}, { notes: { product: 'finealth', plan: 'pro_monthly' } }));
+    expect((await errOf(await post('/api/v1/licence/verify', { key: PAY, activate: true }))).code).toBe('invalid_key');
+  });
+});
+
 describe('POST /api/v1/play/verify (Google Play)', () => {
   const TOKEN = 'abcdefghijkl.AO-J1Oxyz_purchase-token-1234567890';
   const playFetch = (purchase: unknown, status = 200) =>
@@ -942,6 +995,25 @@ describe('POST /api/v1/play/verify (Google Play)', () => {
     playFetch({ error: { code: 410 } }, 410);
     const res = await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro', kind: 'subscription' });
     expect(res.status).toBe(403);
+  });
+
+  it('report unlock (consumable pro_report) → pro_report until purchase time + 1 hour, even when consumed (TC-A-018)', async () => {
+    const bought = Date.now() - 20 * 60 * 1000;
+    playFetch({ purchaseState: 0, consumptionState: 1, productId: 'pro_report', quantity: 1, refundableQuantity: 1, purchaseTimeMillis: String(bought) });
+    const res = await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' });
+    expect(res.status).toBe(200);
+    const claims = (await verifyLicence(((await res.json()) as { token: string }).token, verifier))!;
+    expect(claims).toMatchObject({ plan: 'pro_report', src: 'play', exp: Math.floor(bought / 1000) + 3600 });
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith(`/purchases/products/pro_report/tokens/${TOKEN}`))).toBe(true);
+  });
+
+  it('report unlock after the hour → 403 expired; without a purchase time → 400 (TC-A-018)', async () => {
+    playFetch({ purchaseState: 0, productId: 'pro_report', refundableQuantity: 1, purchaseTimeMillis: String(Date.now() - 2 * 3600 * 1000) });
+    const old = await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' });
+    expect(old.status).toBe(403);
+    expect((await errOf(old)).code).toBe('expired');
+    playFetch({ purchaseState: 0, productId: 'pro_report', refundableQuantity: 1 });
+    expect((await post('/api/v1/play/verify', { purchaseToken: TOKEN, productId: 'pro_report', kind: 'product' })).status).toBe(400);
   });
 
   it('lifetime product purchased → pro_lifetime', async () => {

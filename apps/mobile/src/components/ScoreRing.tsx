@@ -1,20 +1,23 @@
-import { Text, View } from 'react-native';
+import { Animated, Text } from 'react-native';
 import { usePalette } from '@/theme';
+import { useEntrance, usePulse } from './motion';
 
 /** Big score with a coloured ring (no SVG dependency): green ≥ 80, amber ≥ 60, else red. */
 export function ScoreRing({ score, grade }: { score: number; grade: string }) {
   const p = usePalette();
   const color = score >= 80 ? p.ok : score >= 60 ? p.warn : p.bad;
+  const enter = useEntrance();
+  const pulse = usePulse(score);
   return (
-    <View
+    <Animated.View
       accessible
       accessibilityLabel={`Health score ${score} out of 100, ${grade}`}
-      style={{ width: 132, height: 132, borderRadius: 66, borderWidth: 10, borderColor: color, alignItems: 'center', justifyContent: 'center', backgroundColor: p.surface }}
+      style={[{ width: 132, height: 132, borderRadius: 66, borderWidth: 10, borderColor: color, alignItems: 'center', justifyContent: 'center', backgroundColor: p.surface, elevation: 4, shadowColor: color, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }, enter]}
     >
-      <Text testID="health-score" style={{ color: p.fg, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+      <Animated.Text testID="health-score" style={[{ color: p.fg, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] }, pulse]}>
         {score}
-      </Text>
+      </Animated.Text>
       <Text style={{ color: p.muted, fontSize: 12 }}>out of 100</Text>
-    </View>
+    </Animated.View>
   );
 }

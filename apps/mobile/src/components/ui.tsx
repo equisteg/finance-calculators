@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { Animated, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { radius, space, TOUCH, usePalette } from '@/theme';
 import { config } from '@/lib/config';
 import { clampInput, parseInput } from '@/lib/input';
 import { AdBanner } from './AdBanner';
+import { useEntrance, useGlide, usePressScale, usePulse } from './motion';
 
 export type Tone = 'ok' | 'warn' | 'bad';
 
@@ -40,10 +41,28 @@ export function Screen(props: { title: string; intro?: string; children: ReactNo
 
 export function Card(props: { title?: string; children: ReactNode; style?: ViewStyle; testID?: string; highlight?: boolean }) {
   const { p } = useStyles();
+  const enter = useEntrance();
   return (
-    <View
+    <Animated.View
       testID={props.testID}
-      style={[{ backgroundColor: p.card, borderColor: props.highlight ? p.accent : p.line, borderWidth: props.highlight ? 2 : 1, borderRadius: radius.lg, padding: space.lg, gap: space.md }, props.style]}
+      style={[
+        {
+          backgroundColor: p.card,
+          borderColor: props.highlight ? p.accent : p.line,
+          borderWidth: props.highlight ? 2 : 1,
+          borderRadius: radius.lg,
+          padding: space.lg,
+          gap: space.md,
+          // Soft, warm depth (Android elevation + iOS-style shadow for parity).
+          elevation: props.highlight ? 6 : 2,
+          shadowColor: props.highlight ? p.accent : '#3c2814',
+          shadowOpacity: props.highlight ? 0.22 : 0.1,
+          shadowRadius: props.highlight ? 16 : 10,
+          shadowOffset: { width: 0, height: 6 },
+        },
+        props.style,
+        enter,
+      ]}
     >
       {props.title ? (
         <Text accessibilityRole="header" style={{ color: p.fg, fontSize: 17, fontWeight: '700' }}>
@@ -51,7 +70,7 @@ export function Card(props: { title?: string; children: ReactNode; style?: ViewS
         </Text>
       ) : null}
       {props.children}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -162,12 +181,13 @@ export function Segmented<T extends string>(props: { label?: string; value: T; o
 
 export function Stat(props: { label: string; value: string; tone?: Tone; sub?: string; testID?: string }) {
   const { p, tone } = useStyles();
+  const pulse = usePulse(props.value);
   return (
     <View style={{ flexGrow: 1, flexBasis: '45%', minWidth: 140, backgroundColor: p.surface, borderRadius: radius.md, borderWidth: 1, borderColor: p.line, padding: space.md, gap: 2 }}>
       <Text style={{ color: p.muted, fontSize: 12, fontWeight: '600' }}>{props.label}</Text>
-      <Text testID={props.testID} style={{ color: tone(props.tone), fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }} accessibilityLabel={`${props.label}: ${props.value}`}>
+      <Animated.Text testID={props.testID} style={[{ color: tone(props.tone), fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'], alignSelf: 'flex-start' }, pulse]} accessibilityLabel={`${props.label}: ${props.value}`}>
         {props.value}
-      </Text>
+      </Animated.Text>
       {props.sub ? <Text style={{ color: p.muted, fontSize: 12 }}>{props.sub}</Text> : null}
     </View>
   );
@@ -182,8 +202,12 @@ export function Button(props: { title: string; onPress: () => void; kind?: 'prim
   const kind = props.kind ?? 'primary';
   const bg = kind === 'primary' ? p.accent : 'transparent';
   const fg = kind === 'primary' ? p.onAccent : kind === 'danger' ? p.bad : p.accent;
+  const press = usePressScale();
   return (
+    <Animated.View style={press.style}>
     <Pressable
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       testID={props.testID}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!props.disabled || !!props.busy, busy: !!props.busy }}
@@ -193,6 +217,7 @@ export function Button(props: { title: string; onPress: () => void; kind?: 'prim
     >
       <Text style={{ color: fg, fontWeight: '700', fontSize: 15 }}>{props.busy ? 'Please wait…' : props.title}</Text>
     </Pressable>
+    </Animated.View>
   );
 }
 
@@ -200,9 +225,10 @@ export function Button(props: { title: string; onPress: () => void; kind?: 'prim
 export function Bar(props: { value: number; tone?: Tone; label: string }) {
   const { p, tone } = useStyles();
   const v = Math.max(0, Math.min(1, Number.isFinite(props.value) ? props.value : 0));
+  const width = useGlide(v);
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={props.label} accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }} style={{ height: 8, borderRadius: 4, backgroundColor: p.line, overflow: 'hidden' }}>
-      <View style={{ width: `${v * 100}%`, height: '100%', backgroundColor: props.tone ? tone(props.tone) : p.accent }} />
+      <Animated.View style={{ width, height: '100%', backgroundColor: props.tone ? tone(props.tone) : p.accent }} />
     </View>
   );
 }

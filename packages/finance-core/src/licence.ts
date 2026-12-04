@@ -10,7 +10,15 @@ import type { LicenceClaims, LicenceEnv, ProPlan } from '@finealth/shared-types'
 export const TOKEN_TTL_SECONDS = 7 * 24 * 3600;
 /** Refresh in the background once less than this is left. */
 export const TOKEN_REFRESH_SECONDS = 2 * 24 * 3600;
-const PLANS: readonly ProPlan[] = ['pro_monthly', 'pro_yearly', 'pro_lifetime'];
+/**
+ * Pay per report: one payment unlocks every Pro feature for this long, counted from the payment time recorded by the
+ * store (Razorpay payment created_at / Google Play purchaseTime). Never from "now", so a key cannot be re-used to
+ * stretch it, and nothing has to be stored to enforce it.
+ */
+export const REPORT_UNLOCK_SECONDS = 60 * 60;
+/** Browsers or phones one report unlock may be opened on (e.g. a laptop and a phone). */
+export const REPORT_MAX_ACTIVATIONS = 2;
+const PLANS: readonly ProPlan[] = ['pro_report', 'pro_monthly', 'pro_yearly', 'pro_lifetime'];
 export const LICENCE_ENVS: readonly LicenceEnv[] = ['dev', 'staging', 'production'];
 /** `kh` claim: 16 bytes, base64url, no padding. */
 const KH_RE = /^[A-Za-z0-9_-]{22}$/;
