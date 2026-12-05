@@ -371,7 +371,7 @@
   "Preconditions": "Website open in Chrome at 1366 px wide, no reduced motion, fresh browser storage",
   "Test Data": "—",
   "Steps": "1. Open / and read the colour of Start free health check\n2. Read the button's ::after light sweep\n3. Read the background of a hero icon tile and of the page\n4. Read the transform of the example score card\n5. Move the mouse to the right edge of the score card's stage\n6. Open / with the device in dark mode and read the button colour",
-  "Expected Result": "1. Espresso rgb(46, 36, 29)\n2. None (no light sweep)\n3. No gradient on the tile; no warm glow on the page\n4. A 3D transform (matrix3d): the card sits on a perspective stage\n5. The card turns toward the mouse (--ry rises above -2deg from -9deg)\n6. Wheat rgb(226, 207, 166)",
+  "Expected Result": "1. Espresso rgb(46, 36, 29)\n2. None (no light sweep)\n3. No gradient on the tile; no warm glow on the page\n4. A 3D transform (matrix3d): the card sits on a perspective stage\n5. The card turns toward the mouse (--ry rises above -2deg from its resting -6deg)\n6. Wheat rgb(226, 207, 166)",
   "Automatable": "Y",
   "Automation Script": "tests/automation/web/home/home.robot :: TC-W-HOM-018",
   "Status": "Not run",

@@ -305,13 +305,13 @@ TC-W-HOM-018 Refined Warm: espresso action, no glow or light sweep, neutral icon
     ${glow}=    Execute Javascript    return getComputedStyle(document.body).backgroundImage
     Should Not Contain    ${glow}    rgba(214, 150, 100    The page still has the old warm glow
     ${before}=    Execute Javascript    return getComputedStyle(document.querySelector('[data-testid="hero-card"]')).transform
-    Should Start With    ${before}    matrix3d    The score card is not on a 3D stage at 1280 px
+    Should Start With    ${before}    matrix3d    The score card is not on a 3D stage at 1366 px
     ${ry}=    Execute Javascript
     ...    const s = document.querySelector('.hero-stage'); const r = s.getBoundingClientRect();
     ...    s.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: r.right - 4, clientY: r.top + r.height / 2 }));
     ...    return s.style.getPropertyValue('--ry')
     Should Not Be Empty    ${ry}    Moving the mouse did not tilt the card
-    Should Be True    float('${ry}'.replace('deg','')) > -2    Card did not turn toward a mouse on its right edge (--ry ${ry})
+    Should Be True    float('${ry}'.replace('deg','')) > -2    Card did not turn toward a mouse on its right edge (--ry ${ry}, rests at -6deg)
     Open Finealth    /    dark=True
     ${dark}=    Get Computed Style    [data-testid="hero-start"]    backgroundColor
     Should Be Equal    ${dark}    rgb(226, 207, 166)

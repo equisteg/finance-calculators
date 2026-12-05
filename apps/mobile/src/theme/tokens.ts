@@ -13,6 +13,8 @@ export interface Palette {
   accent: string;
   onAccent: string;
   ok: string;
+  /** Score ring band 60-79 (the website's --ring-good). */
+  good: string;
   warn: string;
   bad: string;
   okBg: string;
@@ -24,13 +26,14 @@ export const light: Palette = {
   bg: '#f7f3ec',
   surface: '#fffdf8',
   card: '#fffdf8',
-  fg: '#231c16',
+  fg: '#1c1915',
   muted: '#5f554b',
   line: 'rgba(28,25,21,0.10)',
   lineHi: 'rgba(28,25,21,0.18)',
   accent: '#2e241d',
   onAccent: '#f7f3ec',
   ok: '#4a6b46',
+  good: '#66733d',
   warn: '#8a621f',
   bad: '#9a5236',
   okBg: 'rgba(79,111,77,0.10)',
@@ -39,7 +42,7 @@ export const light: Palette = {
 };
 
 export const dark: Palette = {
-  bg: '#16120f',
+  bg: '#14110e',
   surface: '#1f1a16',
   card: '#241e19',
   fg: '#f3ede4',
@@ -49,8 +52,9 @@ export const dark: Palette = {
   accent: '#e2cfa6',
   onAccent: '#1a1511',
   ok: '#9cc193',
+  good: '#b3bd82',
   warn: '#dcb878',
-  bad: '#dc9d82',
+  bad: '#d39a7e',
   okBg: 'rgba(156,193,147,0.12)',
   warnBg: 'rgba(220,184,120,0.12)',
   badBg: 'rgba(220,157,130,0.12)',

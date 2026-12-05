@@ -84,13 +84,17 @@
   --accent-rgb: 46, 36, 29;
   --on-accent: #f7f3ec;
   --clay: #9a5236;
-  --ring-ok: #5f8657;
-  --ring-good: #7a8a4e;
-  --ring-fair: #a9803c;
+  --ring-ok: #4f7448;
+  --ring-good: #66733d;
+  --ring-fair: #86642a;
   --ring-low: #a85a40;
   --chart-1: #b0704f;
   --chart-2: #6f8a63;
   --chart-3: #6b7f93;
+  --scale-1: #b06a50;
+  --scale-2: #9a7a3a;
+  --scale-3: #6f8a63;
+  --scale-4: #4f7448;
   --glow-a: transparent;
   --glow-b: transparent;
   --glow-c: transparent;
@@ -184,6 +188,10 @@
   --chart-1: #cf9479;
   --chart-2: #9cb98f;
   --chart-3: #9fb0c2;
+  --scale-1: #d4a28d;
+  --scale-2: #dcc493;
+  --scale-3: #a9bd9f;
+  --scale-4: #7fa874;
   --glow-a: transparent;
   --glow-b: transparent;
   --glow-c: transparent;
@@ -272,6 +280,10 @@
   --chart-1: #cf9479;
   --chart-2: #9cb98f;
   --chart-3: #9fb0c2;
+  --scale-1: #d4a28d;
+  --scale-2: #dcc493;
+  --scale-3: #a9bd9f;
+  --scale-4: #7fa874;
   --glow-a: transparent;
   --glow-b: transparent;
   --glow-c: transparent;
@@ -311,7 +323,7 @@ img, svg, video, canvas { max-width: 100%; }
     transition: border-color var(--t-med) var(--ease), transform var(--t-med) var(--ease), box-shadow var(--t-med) var(--ease), background var(--t-med) var(--ease);
   }
   .glass-strong { background: var(--card-strong); }
-  /* Liquid glass on touch: the card turns to frosted glass and a soft light follows the pointer on planner cards (--mx/--my, set by glassRim in HomeHero.tsx). */
+  /* Liquid glass on touch: the card turns to frosted glass and a soft light follows the pointer on planner cards (--mx/--my, no longer set: v12 turns the light off). */
   .lift { position: relative; }
   .lift::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--t-med) var(--ease); background: radial-gradient(18rem 18rem at var(--mx, 50%) var(--my, 0%), var(--rim), transparent 60%); }
   .lift:hover { transform: translateY(-3px); border-color: rgba(var(--accent-rgb), 0.45); box-shadow: var(--shadow-hi); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
@@ -477,7 +489,6 @@ img, svg, video, canvas { max-width: 100%; }
   .ad-placeholder { display: grid; place-items: center; gap: 0.25rem; min-height: 100px; padding: 0.9rem; border-radius: 1rem; border: 1px dashed rgb(var(--c-ink) / 0.18); background: repeating-linear-gradient(135deg, rgb(var(--c-ink) / 0.03) 0 12px, rgb(var(--c-ink) / 0.012) 12px 24px); color: rgb(var(--c-zinc-500)); font-size: 12px; text-align: center; }
   .ad-placeholder b { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(var(--c-zinc-400)); }
 }
-.score-track { background: linear-gradient(90deg, #c0503d 0 40%, #b8862a 40% 60%, #5f8552 60% 80%, #3f6b4c 80%); opacity: 0.95; }
 
 /* v9: landing hero, trust chips, planner cards */
 @layer components {
@@ -767,6 +778,8 @@ img, svg, video, canvas { max-width: 100%; }
 /* ------------------------------------------------------------------ */
 @layer components {
   .gradient-text { color: var(--clay); }
+  /* Big result figures (EMI, SIP maturity, growth) use the text colour: clay is for the headline accent and losses only. */
+  .result-value { color: var(--fg); font-family: var(--font-display), Georgia, serif; font-weight: 600; }
   .proof-value { color: var(--fg); }
   .faq summary::after { color: var(--clay); }
 
@@ -796,10 +809,11 @@ img, svg, video, canvas { max-width: 100%; }
     .hero-float { display: inline-flex; align-items: center; gap: 0.45rem; position: absolute; z-index: 2; right: -1rem; top: -1.1rem; padding: 0.45rem 0.8rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; color: var(--fg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-hi); }
     .hero-float svg { width: 0.9rem; height: 0.9rem; color: rgb(var(--c-emerald-400)); }
   }
-  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-    .hero-stage > .hero-card { transform: rotateX(var(--rx, 5deg)) rotateY(var(--ry, -9deg)); transition: transform 0.7s var(--ease); }
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .hero-stage > .hero-card { transform: rotateX(var(--rx, 3deg)) rotateY(var(--ry, -6deg)); transition: transform 0.7s var(--ease); }
     .hero-stage:hover > .hero-card { transition-duration: 0.25s; }
-    .hero-float { animation: float-y 6s ease-in-out infinite; }
+    /* Floats twice (under 5 s) and then rests, so nothing keeps moving on its own (WCAG 2.2.2). */
+    .hero-float { animation: float-y 2.4s ease-in-out 2; }
   }
 
   /* Cards lift without the pointer light or the frosted blur (both washed out the text). */
@@ -811,7 +825,7 @@ img, svg, video, canvas { max-width: 100%; }
     .bento-card.lift:hover { transform: perspective(1000px) rotateX(3deg) rotateY(-3deg) translateY(-3px); }
   }
 }
-.score-track { background: linear-gradient(90deg, #d4a28d 0 40%, #dcc493 40% 60%, #a9bd9f 60% 80%, #5f8657 80%); opacity: 1; }
+.score-track { background: linear-gradient(90deg, var(--scale-1) 0 40%, var(--scale-2) 40% 60%, var(--scale-3) 60% 80%, var(--scale-4) 80%); opacity: 1; }
 
 /* Sections rise in with a touch of perspective as they scroll into view. */
 @supports (animation-timeline: view()) {
@@ -824,6 +838,10 @@ img, svg, video, canvas { max-width: 100%; }
 @media print {
   .hero-float { display: none !important; }
   .hero-stage > .hero-card { transform: none !important; }
+  /* Paper is always white: print uses the light chart, ring and scale colours and dark ink, even from dark mode. */
+  :root, :root[data-theme] { --ring-ok: #4f7448; --ring-good: #66733d; --ring-fair: #86642a; --ring-low: #a85a40; --chart-1: #b0704f; --chart-2: #6f8a63; --chart-3: #6b7f93; --scale-1: #b06a50; --scale-2: #9a7a3a; --scale-3: #6f8a63; --scale-4: #4f7448; --fg: #000; }
+  .text-white, .heading-xl, .heading-hero, .section-title, .stat-value, .kpi b, .result-value { color: #000 !important; }
+  .btn-primary { background: none !important; color: #000 !important; border: 1px solid #000 !important; box-shadow: none !important; }
 }
 /* The logo keeps its own solid tile: espresso with a wheat star (wheat with an espresso star in dark mode). */
 .brand-mark { display: inline-flex; }

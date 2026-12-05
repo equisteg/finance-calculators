@@ -295,6 +295,9 @@ export function ScoreRing({ score, label }: { score: number; label: string }) {
   );
 }
 
+/** Line styles by series: solid, dashed, dotted, so the lines differ by more than colour (WCAG 1.4.1). */
+const SERIES_DASH: Array<string | undefined> = [undefined, '7 5', '2 4'];
+
 /** Simple line chart (one or more series over the same x range). */
 export function LineChart(props: {
   series: { name: string; colour: string; points: number[] }[];
@@ -314,8 +317,8 @@ export function LineChart(props: {
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.ariaLabel}>
         <line x1={pad.l} x2={W - pad.r} y1={y(0)} y2={y(0)} className="stroke-zinc-700" />
-        {props.series.map((s) => (
-          <polyline key={s.name} fill="none" style={{ stroke: s.colour }} strokeWidth="2.5" points={s.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
+        {props.series.map((s, k) => (
+          <polyline key={s.name} fill="none" style={{ stroke: s.colour }} strokeWidth="2.5" strokeDasharray={SERIES_DASH[k % SERIES_DASH.length]} points={s.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
         ))}
         {ticks.map((t) => (
           <text key={t} x={x(t)} y={H - 6} className="fill-zinc-400" fontSize="11" textAnchor={t === 0 ? 'start' : t === n - 1 ? 'end' : 'middle'}>
@@ -327,9 +330,9 @@ export function LineChart(props: {
         </text>
       </svg>
       <figcaption className="flex flex-wrap gap-4 mt-2 text-xs uppercase tracking-wider text-zinc-400">
-        {props.series.map((s) => (
+        {props.series.map((s, k) => (
           <span key={s.name} className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 inline-block" style={{ background: s.colour }} /> {s.name}
+            <svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" strokeWidth="2.5" style={{ stroke: s.colour }} strokeDasharray={SERIES_DASH[k % SERIES_DASH.length]} /></svg> {s.name}
           </span>
         ))}
       </figcaption>

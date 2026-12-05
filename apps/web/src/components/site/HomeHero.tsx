@@ -162,7 +162,7 @@ export function PlannerCards() {
           const icon = AREA_ICON[p.href] ?? { name: 'plan' as const, tone: 'teal' as const };
           const big = p.cls === 'b-health';
           return (
-            <Link key={p.href} href={p.href} className={`card lift bento-card min-w-0 ${p.cls}`} onPointerMove={glassRim}>
+            <Link key={p.href} href={p.href} className={`card lift bento-card min-w-0 ${p.cls}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <GlassIcon name={icon.name} tone={icon.tone} size={big ? 56 : 44} />
                 <span className={`pill ${p.tag.includes('Pro') ? 'pill-soft-pro' : 'pill-ok'} !text-[10px]`}>{p.tag}</span>
@@ -192,26 +192,19 @@ export function PlannerCards() {
   );
 }
 
-/** Tilts the hero score card toward the pointer (CSS applies it only on wide screens without reduced motion). */
+/** Tilts the hero score card toward the mouse (CSS applies it only on wide screens with a mouse and without reduced motion). */
 function tiltCard(e: PointerEvent<HTMLElement>) {
   if (e.pointerType !== 'mouse') return;
   const r = e.currentTarget.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width - 0.5;
   const y = (e.clientY - r.top) / r.height - 0.5;
-  e.currentTarget.style.setProperty('--rx', `${(5 - y * 10).toFixed(2)}deg`);
-  e.currentTarget.style.setProperty('--ry', `${(-9 + x * 16).toFixed(2)}deg`);
+  e.currentTarget.style.setProperty('--rx', `${(3 - y * 8).toFixed(2)}deg`);
+  e.currentTarget.style.setProperty('--ry', `${(-6 + x * 14).toFixed(2)}deg`);
 }
 
 function resetTilt(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.removeProperty('--rx');
   e.currentTarget.style.removeProperty('--ry');
-}
-
-/** Moves the soft light on a liquid-glass card to follow the pointer. */
-function glassRim(e: PointerEvent<HTMLElement>) {
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
-  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
 }
 
 /** The three stand-alone calculator pages, then the most useful library tools. */

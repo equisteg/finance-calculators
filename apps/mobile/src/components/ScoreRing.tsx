@@ -2,10 +2,10 @@ import { Animated, Text } from 'react-native';
 import { usePalette } from '@/theme';
 import { useEntrance, usePulse } from './motion';
 
-/** Big score with a coloured ring (no SVG dependency): green ≥ 80, amber ≥ 60, else red. */
+/** Big score with a coloured ring (no SVG dependency), the website's four bands: sage ≥ 80, olive ≥ 60, ochre ≥ 40, else clay. */
 export function ScoreRing({ score, grade }: { score: number; grade: string }) {
   const p = usePalette();
-  const color = score >= 80 ? p.ok : score >= 60 ? p.warn : p.bad;
+  const color = score >= 80 ? p.ok : score >= 60 ? p.good : score >= 40 ? p.warn : p.bad;
   const enter = useEntrance();
   const pulse = usePulse(score);
   return (

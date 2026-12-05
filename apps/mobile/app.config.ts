@@ -64,7 +64,7 @@ const config: ExpoConfig = {
         imageWidth: 160,
         resizeMode: 'contain',
         backgroundColor: '#f7f3ec',
-        dark: { image: './assets/splash-icon.png', backgroundColor: '#16120f' },
+        dark: { image: './assets/splash-icon.png', backgroundColor: '#14110e' },
       },
     ],
     ['expo-build-properties', { android: { minSdkVersion: 24 } }],

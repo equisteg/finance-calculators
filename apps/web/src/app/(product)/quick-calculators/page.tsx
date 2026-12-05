@@ -1032,7 +1032,7 @@ function ResultPanel(props: { heading: string; amount: string; children: React.R
         <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400 block mb-1">
           {props.heading}
         </span>
-        <div className="stat-value !text-[clamp(1.6rem,1.2rem+1.6vw,2.4rem)] gradient-text mb-4">{props.amount}</div>
+        <div className="stat-value !text-[clamp(1.6rem,1.2rem+1.6vw,2.4rem)] result-value mb-4">{props.amount}</div>
         <div className="space-y-3 border-t border-white/[0.06] pt-4 text-xs">{props.children}</div>
       </div>
     </div>

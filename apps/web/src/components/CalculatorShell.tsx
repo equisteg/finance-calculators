@@ -109,6 +109,9 @@ export function BreakdownDonut(props: {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
   const share = Math.min(1, Math.max(0, Number.isFinite(props.share) ? props.share : 0));
+  // Each part's arc length, less a 3-unit gap where it meets the other part (no gap when one part is the whole ring).
+  const gap = share > 0 && share < 1 ? 3 : 0;
+  const arc = (part: number) => Math.max(0, part * circumference - gap);
 
   return (
     <figure className="flex flex-col items-center my-6">
@@ -119,9 +122,18 @@ export function BreakdownDonut(props: {
           role="img"
           aria-label={`${props.firstLabel} ${Math.round(share * 100)}%, ${props.secondLabel} ${Math.round((1 - share) * 100)}%`}
         >
-          {/* second part: the full ring underneath */}
-          <circle cx="70" cy="70" r={radius} strokeWidth="14" fill="transparent" style={{ stroke: 'var(--chart-2)' }} />
-          {/* first part drawn on top */}
+          {/* Two arcs with a small gap between them, so the parts are told apart by more than colour (WCAG 1.4.1). */}
+          <circle
+            cx="70"
+            cy="70"
+            r={radius}
+            style={{ stroke: 'var(--chart-2)' }}
+            strokeWidth="14"
+            fill="transparent"
+            strokeDasharray={`${arc(1 - share)} ${circumference}`}
+            strokeDashoffset={-share * circumference}
+            className="transition-all duration-300 ease-out"
+          />
           <circle
             cx="70"
             cy="70"
@@ -129,8 +141,7 @@ export function BreakdownDonut(props: {
             style={{ stroke: 'var(--chart-1)' }}
             strokeWidth="14"
             fill="transparent"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference - share * circumference}
+            strokeDasharray={`${arc(share)} ${circumference}`}
             className="transition-all duration-300 ease-out"
           />
         </svg>

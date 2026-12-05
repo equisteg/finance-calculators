@@ -92,11 +92,11 @@ export default function ProScreen() {
       ) : null}
       <Text style={{ color: p.muted, fontSize: 12, lineHeight: 18 }}>
         Payment is handled by Google Play. Each unlock is a one-time payment; nothing renews. By buying you agree to the{' '}
-        <Text accessibilityRole="link" style={{ color: p.accent }} onPress={() => Linking.openURL(`${config.siteUrl}/terms/`)}>
+        <Text accessibilityRole="link" style={{ color: p.accent, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`${config.siteUrl}/terms/`)}>
           Terms
         </Text>{' '}
         and{' '}
-        <Text accessibilityRole="link" style={{ color: p.accent }} onPress={() => Linking.openURL(`${config.siteUrl}/refund/`)}>
+        <Text accessibilityRole="link" style={{ color: p.accent, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`${config.siteUrl}/refund/`)}>
           Refund policy
         </Text>
         , and that Finealth gives estimates, not financial advice.

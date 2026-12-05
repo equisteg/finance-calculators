@@ -11,6 +11,10 @@ const glyph = (g: string) =>
     );
   };
 
+function TabLabel({ focused, color, children }: { focused: boolean; color: ColorValue; children: string }) {
+  return <Text style={{ color, fontSize: 11, fontWeight: focused ? '700' : '400' }}>{children}</Text>;
+}
+
 export default function TabsLayout() {
   const p = usePalette();
   return (
@@ -22,6 +26,8 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: p.surface, borderTopColor: p.line, minHeight: 60 },
         tabBarActiveTintColor: p.accent,
         tabBarInactiveTintColor: p.muted,
+        // The selected tab is not shown by colour alone: its label is bold too (WCAG 1.4.1).
+        tabBarLabel: TabLabel,
         sceneStyle: { backgroundColor: p.bg },
       }}
     >

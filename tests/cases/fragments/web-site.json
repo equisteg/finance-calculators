@@ -1190,7 +1190,7 @@
   "Preconditions": "Website open in Chrome, fresh browser storage (example household), currency INR, light mode, /health-check/",
   "Test Data": "—",
   "Steps": "1. Read the page ground and the switch\n2. Press the moon switch\n3. Reload, then open /pricing/\n4. Press the switch again",
-  "Expected Result": "1. Paper ground rgb(245, 241, 234); switch \"Switch to dark mode\"\n2. html data-theme dark, espresso ground rgb(20, 17, 14), switch \"Switch to light mode\", finealth.theme = dark\n3. Still dark on both\n4. data-theme light, paper ground, finealth.theme = light",
+  "Expected Result": "1. Ivory ground rgb(247, 243, 236); switch \"Switch to dark mode\"\n2. html data-theme dark, espresso ground rgb(20, 17, 14), switch \"Switch to light mode\", finealth.theme = dark\n3. Still dark on both\n4. data-theme light, paper ground, finealth.theme = light",
   "Automatable": "Y",
   "Automation Script": "tests/automation/web/nav/nav.robot :: TC-W-NAV-001",
   "Status": "Not run",

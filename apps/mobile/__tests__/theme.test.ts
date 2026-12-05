@@ -16,7 +16,11 @@ describe('Refined Warm palette', () => {
   it('matches the website: espresso action in light, wheat in dark, ivory ground', () => {
     expect(light.accent).toBe('#2e241d');
     expect(light.bg).toBe('#f7f3ec');
+    expect(light.fg).toBe('#1c1915');
     expect(dark.accent).toBe('#e2cfa6');
+    expect(dark.bg).toBe('#14110e');
+    expect(dark.fg).toBe('#f3ede4');
+    expect(dark.bad).toBe('#d39a7e');
   });
 
   it('every text colour reads at 4.5:1 or more in light and dark', () => {
@@ -25,6 +29,8 @@ describe('Refined Warm palette', () => {
         for (const text of [p.fg, p.muted, p.ok, p.warn, p.bad]) expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5);
       }
       expect(contrast(p.onAccent, p.accent)).toBeGreaterThanOrEqual(4.5);
+      // The four score ring bands stand out from the surface they sit on (3:1 for graphics).
+      for (const ring of [p.ok, p.good, p.warn, p.bad]) expect(contrast(ring, p.surface)).toBeGreaterThanOrEqual(3);
     }
   });
 });
