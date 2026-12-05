@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-05
+### Changed
+- **Refined Warm look** (v12, REQ-023, founder choice 5 Dec 2026 from three design directions). The warm ivory and Fraunces headings stay; espresso replaces the orange buttons (wheat in dark mode), sage marks health, clay is only a small accent. Glows, the button light sweep, the running border light on the featured plan and the coloured icon tiles are gone; icons sit on one neutral tile. The score ring, score bar, donut and line charts use muted colours from theme variables, and the loss red is a softer clay. New logo, favicon and Apple icon: an espresso tile with a wheat spark.
+- **Quiet 3D on the home page:** on wide screens the example score card sits on a perspective stage and tilts toward the mouse, a "Stays on this device" chip floats above it, planner cards tilt slightly on hover and sections rise in with a little perspective as you scroll. All of it is transform only, off under reduced motion, on touch screens and in print.
+- **Android app** uses the same palette (light and dark), a softer score ring shadow, and the new icon, adaptive icon and splash colours. The Android report heading is espresso.
+- Razorpay checkout uses the espresso theme colour.
+
 ## Unreleased — 2026-12-04
 ### Changed
 - **Pay per report replaces subscriptions** (REQ-028, founder decision 4 Dec 2026). One payment of ₹19 / US$0.99 unlocks every Pro feature for one hour from the moment of payment, on the web (Razorpay order `pro_report`) and on Android (Play consumable `pro_report`, consumed after the server check so it can be bought again). The hour is counted from the store's own payment time, so the Worker stays stateless and re-sending a key can never extend it; one payment opens 2 browsers or phones. Pro Yearly, Lifetime and Monthly are no longer sold; keys bought earlier keep working (`/checkout` now refuses them with 400).

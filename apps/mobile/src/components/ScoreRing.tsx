@@ -12,7 +12,7 @@ export function ScoreRing({ score, grade }: { score: number; grade: string }) {
     <Animated.View
       accessible
       accessibilityLabel={`Health score ${score} out of 100, ${grade}`}
-      style={[{ width: 132, height: 132, borderRadius: 66, borderWidth: 10, borderColor: color, alignItems: 'center', justifyContent: 'center', backgroundColor: p.surface, elevation: 4, shadowColor: color, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }, enter]}
+      style={[{ width: 132, height: 132, borderRadius: 66, borderWidth: 10, borderColor: color, alignItems: 'center', justifyContent: 'center', backgroundColor: p.surface, elevation: 2, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }, enter]}
     >
       <Animated.Text testID="health-score" style={[{ color: p.fg, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] }, pulse]}>
         {score}

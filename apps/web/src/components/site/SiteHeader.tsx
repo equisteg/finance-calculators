@@ -19,7 +19,7 @@ export const NAV = [
 export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5 shrink-0 min-h-11 min-w-11" aria-label="Finealth home">
-      <GlassIcon name="spark" tone="terra" size={34} />
+      <span className="brand-mark"><GlassIcon name="spark" tone="terra" size={34} /></span>
       <span className="hidden min-[400px]:block">
         <span className="block text-[17px] font-serif font-semibold tracking-tight text-white leading-none">Finealth</span>
         <span className="block text-[10px] uppercase tracking-[0.18em] text-zinc-500 mt-1">by Equisteg</span>

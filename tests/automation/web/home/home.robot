@@ -292,3 +292,27 @@ TC-W-HOM-017 Sections are never left transparent while scrolling (no faded or hi
     Should Be Empty    ${faded}    These are transparent before they are scrolled into view: ${faded}
     Page Should Pass Axe
     Evidence    Every section fully visible; axe passes
+
+TC-W-HOM-018 Refined Warm: espresso action, no glow or light sweep, neutral icons, and the score card tilts toward the mouse
+    [Tags]    regression    P2
+    Open Finealth    /
+    ${btn}=    Get Computed Style    [data-testid="hero-start"]    backgroundColor
+    Should Be Equal    ${btn}    rgb(46, 36, 29)
+    ${sweep}=    Execute Javascript    return getComputedStyle(document.querySelector('[data-testid="hero-start"]'), '::after').content
+    Should Be Equal    ${sweep}    none    The primary button still has a light sweep
+    ${tile}=    Execute Javascript    return getComputedStyle(document.querySelector('[data-testid="hero-trust"] .gicon')).backgroundImage
+    Should Be Equal    ${tile}    none    Icon tiles still carry a coloured gradient
+    ${glow}=    Execute Javascript    return getComputedStyle(document.body).backgroundImage
+    Should Not Contain    ${glow}    rgba(214, 150, 100    The page still has the old warm glow
+    ${before}=    Execute Javascript    return getComputedStyle(document.querySelector('[data-testid="hero-card"]')).transform
+    Should Start With    ${before}    matrix3d    The score card is not on a 3D stage at 1280 px
+    ${ry}=    Execute Javascript
+    ...    const s = document.querySelector('.hero-stage'); const r = s.getBoundingClientRect();
+    ...    s.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: r.right - 4, clientY: r.top + r.height / 2 }));
+    ...    return s.style.getPropertyValue('--ry')
+    Should Not Be Empty    ${ry}    Moving the mouse did not tilt the card
+    Should Be True    float('${ry}'.replace('deg','')) > -2    Card did not turn toward a mouse on its right edge (--ry ${ry})
+    Open Finealth    /    dark=True
+    ${dark}=    Get Computed Style    [data-testid="hero-start"]    backgroundColor
+    Should Be Equal    ${dark}    rgb(226, 207, 166)
+    Evidence    Espresso / wheat action, no sweep, neutral tiles, tilt --ry ${ry}

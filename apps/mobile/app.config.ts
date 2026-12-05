@@ -33,7 +33,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
-  backgroundColor: '#f5f1ea',
+  backgroundColor: '#f7f3ec',
   android: {
     // Kept from the Capacitor app so this build updates the same Play listing (publisher.config.json).
     package: 'com.tezech.finealth',
@@ -41,7 +41,7 @@ const config: ExpoConfig = {
     versionCode: 2,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#a84b2a',
+      backgroundColor: '#2e241d',
     },
     // Financial numbers stay on this device only (CLAUDE.md "No database, local-first"): no cloud backup of app data.
     allowBackup: false,
@@ -63,8 +63,8 @@ const config: ExpoConfig = {
         image: './assets/splash-icon.png',
         imageWidth: 160,
         resizeMode: 'contain',
-        backgroundColor: '#f5f1ea',
-        dark: { image: './assets/splash-icon.png', backgroundColor: '#14110e' },
+        backgroundColor: '#f7f3ec',
+        dark: { image: './assets/splash-icon.png', backgroundColor: '#16120f' },
       },
     ],
     ['expo-build-properties', { android: { minSdkVersion: 24 } }],

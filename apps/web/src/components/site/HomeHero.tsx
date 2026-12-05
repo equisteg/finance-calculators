@@ -8,12 +8,12 @@ import { TOOLS } from '@/lib/toolCatalog';
 import { ScoreRing, Stat, useMoney } from '../ui';
 
 /*
- * Home page sections (v11 "Warm Editorial" home). Every section heading uses <SectionHead>, every section is a sibling
+ * Home page sections (v12 "Refined Warm" home, on the v11 layout). Every section heading uses <SectionHead>, every section is a sibling
  * in the `.home-stack` of app/page.tsx, so spacing and heading style are the same all the way down the page. The
  * quick calculators and market prices live on their own page (/quick-calculators/); QuickAnswers links to it.
  */
 
-/** One heading style for every home section: terracotta eyebrow, Fraunces title with one italic accent, short lede. */
+/** One heading style for every home section: clay eyebrow, Fraunces title with one italic accent, short lede. */
 export function SectionHead(props: { id: string; eyebrow: string; title: string; accent?: string; lede?: ReactNode; action?: ReactNode }) {
   return (
     <div className="section-head">
@@ -75,7 +75,12 @@ export function HomeHero() {
         </ul>
       </div>
 
-      <figure className="hero-card parallax-slow grid gap-5 min-w-0 m-0" data-testid="hero-card">
+      <div className="hero-stage parallax-slow" onPointerMove={tiltCard} onPointerLeave={resetTilt}>
+        <span className="hero-float" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+          Stays on this device
+        </span>
+      <figure className="hero-card grid gap-5 min-w-0 m-0" data-testid="hero-card">
         <figcaption className="flex flex-wrap items-center justify-between gap-2">
           <span className="eyebrow !text-zinc-500">Example household</span>
           <span className="pill pill-ok">Live engine</span>
@@ -105,6 +110,7 @@ export function HomeHero() {
           </div>
         )}
       </figure>
+      </div>
     </section>
   );
 }
@@ -184,6 +190,21 @@ export function PlannerCards() {
       </nav>
     </section>
   );
+}
+
+/** Tilts the hero score card toward the pointer (CSS applies it only on wide screens without reduced motion). */
+function tiltCard(e: PointerEvent<HTMLElement>) {
+  if (e.pointerType !== 'mouse') return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5;
+  const y = (e.clientY - r.top) / r.height - 0.5;
+  e.currentTarget.style.setProperty('--rx', `${(5 - y * 10).toFixed(2)}deg`);
+  e.currentTarget.style.setProperty('--ry', `${(-9 + x * 16).toFixed(2)}deg`);
+}
+
+function resetTilt(e: PointerEvent<HTMLElement>) {
+  e.currentTarget.style.removeProperty('--rx');
+  e.currentTarget.style.removeProperty('--ry');
 }
 
 /** Moves the soft light on a liquid-glass card to follow the pointer. */

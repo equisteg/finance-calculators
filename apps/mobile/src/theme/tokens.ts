@@ -1,5 +1,5 @@
 /**
- * Warm Editorial palette, taken from the website (apps/web/src/app/globals.css) so the app and the site look like one
+ * Refined Warm palette (v12), taken from the website (apps/web/src/app/globals.css) so the app and the site look like one
  * product (RSK-011). Light and dark follow the phone's setting.
  */
 export interface Palette {
@@ -21,39 +21,39 @@ export interface Palette {
 }
 
 export const light: Palette = {
-  bg: '#f5f1ea',
-  surface: '#fbf8f3',
-  card: '#fdfbf7',
-  fg: '#1c1915',
-  muted: '#5c544a',
+  bg: '#f7f3ec',
+  surface: '#fffdf8',
+  card: '#fffdf8',
+  fg: '#231c16',
+  muted: '#5f554b',
   line: 'rgba(28,25,21,0.10)',
   lineHi: 'rgba(28,25,21,0.18)',
-  accent: '#a84b2a',
-  onAccent: '#ffffff',
-  ok: '#2f6b3a',
-  warn: '#8a5a00',
-  bad: '#a3261b',
-  okBg: 'rgba(47,107,58,0.10)',
-  warnBg: 'rgba(196,140,20,0.14)',
-  badBg: 'rgba(163,38,27,0.10)',
+  accent: '#2e241d',
+  onAccent: '#f7f3ec',
+  ok: '#4a6b46',
+  warn: '#8a621f',
+  bad: '#9a5236',
+  okBg: 'rgba(79,111,77,0.10)',
+  warnBg: 'rgba(160,122,58,0.12)',
+  badBg: 'rgba(154,82,54,0.10)',
 };
 
 export const dark: Palette = {
-  bg: '#14110e',
+  bg: '#16120f',
   surface: '#1f1a16',
   card: '#241e19',
   fg: '#f3ede4',
   muted: '#b9ae9f',
   line: 'rgba(243,237,228,0.10)',
   lineHi: 'rgba(243,237,228,0.18)',
-  accent: '#e2805a',
-  onAccent: '#14110e',
-  ok: '#8fcf98',
-  warn: '#f0c46a',
-  bad: '#f19a8f',
-  okBg: 'rgba(143,207,152,0.12)',
-  warnBg: 'rgba(240,196,106,0.12)',
-  badBg: 'rgba(241,154,143,0.12)',
+  accent: '#e2cfa6',
+  onAccent: '#1a1511',
+  ok: '#9cc193',
+  warn: '#dcb878',
+  bad: '#dc9d82',
+  okBg: 'rgba(156,193,147,0.12)',
+  warnBg: 'rgba(220,184,120,0.12)',
+  badBg: 'rgba(220,157,130,0.12)',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;

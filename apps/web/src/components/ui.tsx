@@ -278,12 +278,12 @@ export function ScoreRing({ score, label }: { score: number; label: string }) {
   const r = 56;
   const c = 2 * Math.PI * r;
   const s = Math.max(0, Math.min(100, score));
-  const colour = s >= 80 ? '#5f8552' : s >= 60 ? '#7d8a32' : s >= 40 ? '#b8862a' : '#c0503d';
+  const colour = s >= 80 ? 'var(--ring-ok)' : s >= 60 ? 'var(--ring-good)' : s >= 40 ? 'var(--ring-fair)' : 'var(--ring-low)';
   return (
     <div className="relative w-40 h-40 shrink-0" role="img" aria-label={`Score ${s} out of 100, ${label}`}>
       <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140" aria-hidden="true">
         <circle cx="70" cy="70" r={r} className="stroke-zinc-800" strokeWidth="14" fill="none" />
-        <circle cx="70" cy="70" r={r} className="ring-arc" stroke={colour} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (s / 100) * c} style={{ '--ring-c': c } as CSSProperties} />
+        <circle cx="70" cy="70" r={r} className="ring-arc" strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (s / 100) * c} style={{ '--ring-c': c, stroke: colour } as CSSProperties} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span key={s} className="text-4xl font-black font-serif tabular-nums text-white value-pop" data-testid="health-score">
@@ -315,7 +315,7 @@ export function LineChart(props: {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.ariaLabel}>
         <line x1={pad.l} x2={W - pad.r} y1={y(0)} y2={y(0)} className="stroke-zinc-700" />
         {props.series.map((s) => (
-          <polyline key={s.name} fill="none" stroke={s.colour} strokeWidth="2.5" points={s.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
+          <polyline key={s.name} fill="none" style={{ stroke: s.colour }} strokeWidth="2.5" points={s.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
         ))}
         {ticks.map((t) => (
           <text key={t} x={x(t)} y={H - 6} className="fill-zinc-400" fontSize="11" textAnchor={t === 0 ? 'start' : t === n - 1 ? 'end' : 'middle'}>
