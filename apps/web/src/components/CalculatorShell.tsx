@@ -109,9 +109,10 @@ export function BreakdownDonut(props: {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
   const share = Math.min(1, Math.max(0, Number.isFinite(props.share) ? props.share : 0));
-  // Each part's arc length, less a 3-unit gap where it meets the other part (no gap when one part is the whole ring).
+  // Each part's arc length, less a 3-unit gap where it meets the other part (no gap when one part is the whole ring);
+  // a tiny part keeps a 1-unit sliver so the legend's "1 %" is never an empty ring.
   const gap = share > 0 && share < 1 ? 3 : 0;
-  const arc = (part: number) => Math.max(0, part * circumference - gap);
+  const arc = (part: number) => (part > 0 ? Math.max(1, part * circumference - gap) : 0);
 
   return (
     <figure className="flex flex-col items-center my-6">

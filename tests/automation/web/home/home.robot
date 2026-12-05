@@ -305,7 +305,12 @@ TC-W-HOM-018 Refined Warm: espresso action, no glow or light sweep, neutral icon
     ${glow}=    Execute Javascript    return getComputedStyle(document.body).backgroundImage
     Should Not Contain    ${glow}    rgba(214, 150, 100    The page still has the old warm glow
     ${before}=    Execute Javascript    return getComputedStyle(document.querySelector('[data-testid="hero-card"]')).transform
-    Should Start With    ${before}    matrix3d    The score card is not on a 3D stage at 1366 px
+    ${mouse}=    Execute Javascript    return matchMedia('(hover: hover) and (pointer: fine)').matches
+    IF    ${mouse}
+        Should Start With    ${before}    matrix3d    The score card is not on a 3D stage at 1366 px with a mouse
+    ELSE
+        Should Be Equal    ${before}    none    Without a mouse (touch) the score card should lie flat
+    END
     ${ry}=    Execute Javascript
     ...    const s = document.querySelector('.hero-stage'); const r = s.getBoundingClientRect();
     ...    s.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: r.right - 4, clientY: r.top + r.height / 2 }));

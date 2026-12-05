@@ -105,6 +105,27 @@
     "Remarks / old TC ID": "v12 Refined Warm, founder choice 5 Dec 2026; the icon and splash colours are checked by eye on the EAS build (NEEDS HUMAN)"
   },
   {
+    "TC ID": "TC-M-APP-006",
+    "Feature": "Android app",
+    "Platform": "Android",
+    "Test Type": "Functional",
+    "Scenario": "Positive",
+    "Test Case Description": "The selected tab and the Pro screen's legal links are shown by more than colour",
+    "REQ / NFR": "REQ-023, REQ-027, NFR-009",
+    "Priority": "P3",
+    "Sanity": "N",
+    "Regression": "Y",
+    "Integration": "N",
+    "Preconditions": "Finealth development build (EAS) on a real Android phone, light then dark mode",
+    "Test Data": "—",
+    "Steps": "1. Open the app and look at the tab bar\n2. Tap Plan and look at the tab bar again\n3. Open More, then Finealth Pro, and look at the Terms and Refund policy links\n4. Repeat steps 1-3 in dark mode",
+    "Expected Result": "1. Health's label is bold and tinted; the others are regular\n2. Plan's label is now bold; Health is regular\n3. Both links are underlined\n4. Same in dark mode",
+    "Automatable": "N",
+    "Automation Script": "",
+    "Status": "Not run",
+    "Remarks / old TC ID": "NEEDS HUMAN: real device or emulator; code in apps/mobile/app/(tabs)/_layout.tsx (TabLabel) and apps/mobile/app/pro.tsx"
+  },
+  {
     "TC ID": "TC-M-CALC-001",
     "Feature": "Android app",
     "Platform": "Android",

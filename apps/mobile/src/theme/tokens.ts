@@ -32,11 +32,11 @@ export const light: Palette = {
   lineHi: 'rgba(28,25,21,0.18)',
   accent: '#2e241d',
   onAccent: '#f7f3ec',
-  ok: '#4a6b46',
+  ok: '#4f7448',
   good: '#66733d',
   warn: '#8a621f',
   bad: '#9a5236',
-  okBg: 'rgba(79,111,77,0.10)',
+  okBg: 'rgba(79,116,72,0.10)',
   warnBg: 'rgba(160,122,58,0.12)',
   badBg: 'rgba(154,82,54,0.10)',
 };
@@ -57,7 +57,7 @@ export const dark: Palette = {
   bad: '#d39a7e',
   okBg: 'rgba(156,193,147,0.12)',
   warnBg: 'rgba(220,184,120,0.12)',
-  badBg: 'rgba(220,157,130,0.12)',
+  badBg: 'rgba(211,154,126,0.12)',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;

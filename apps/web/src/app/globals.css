@@ -11,7 +11,7 @@
 /* ------------------------------------------------------------------ */
 :root {
   --c-ink: 28 25 21;
-  --c-bg: 245 241 234;
+  --c-bg: 247 243 236;
   --c-zinc-50: 28 25 21;
   --c-zinc-100: 42 37 31;
   --c-zinc-200: 59 52 45;
@@ -22,7 +22,7 @@
   --c-zinc-700: 201 191 177;
   --c-zinc-800: 226 217 204;
   --c-zinc-900: 239 232 221;
-  --c-zinc-950: 245 241 234;
+  --c-zinc-950: 247 243 236;
   --c-emerald-50: 26 40 23;
   --c-emerald-100: 36 53 31;
   --c-emerald-200: 47 74 43;
@@ -839,7 +839,8 @@ img, svg, video, canvas { max-width: 100%; }
   .hero-float { display: none !important; }
   .hero-stage > .hero-card { transform: none !important; }
   /* Paper is always white: print uses the light chart, ring and scale colours and dark ink, even from dark mode. */
-  :root, :root[data-theme] { --ring-ok: #4f7448; --ring-good: #66733d; --ring-fair: #86642a; --ring-low: #a85a40; --chart-1: #b0704f; --chart-2: #6f8a63; --chart-3: #6b7f93; --scale-1: #b06a50; --scale-2: #9a7a3a; --scale-3: #6f8a63; --scale-4: #4f7448; --fg: #000; }
+  /* Every light token, with a selector that outranks both dark blocks (device setting and the switch). */
+  html:root, html:root[data-theme], html:root:not([data-theme="light"]) { --c-ink: 28 25 21; --c-bg: 247 243 236; --c-zinc-50: 28 25 21; --c-zinc-100: 42 37 31; --c-zinc-200: 59 52 45; --c-zinc-300: 74 67 59; --c-zinc-400: 92 84 75; --c-zinc-500: 114 105 94; --c-zinc-600: 154 144 131; --c-zinc-700: 201 191 177; --c-zinc-800: 226 217 204; --c-zinc-900: 239 232 221; --c-zinc-950: 247 243 236; --c-emerald-50: 26 40 23; --c-emerald-100: 36 53 31; --c-emerald-200: 47 74 43; --c-emerald-300: 63 92 58; --c-emerald-400: 78 107 72; --c-emerald-500: 95 125 88; --c-emerald-600: 122 150 114; --c-emerald-700: 163 185 155; --c-emerald-800: 201 216 194; --c-emerald-900: 226 235 221; --c-emerald-950: 240 245 236; --c-red-50: 61 19 14; --c-red-100: 90 29 21; --c-red-200: 122 40 30; --c-red-300: 140 70 48; --c-red-400: 160 84 58; --c-red-500: 176 100 72; --c-red-600: 199 101 85; --c-red-700: 220 150 136; --c-red-800: 237 195 185; --c-red-900: 247 225 220; --c-red-950: 252 240 237; --c-amber-50: 51 36 10; --c-amber-100: 74 53 13; --c-amber-200: 94 67 14; --c-amber-300: 122 87 17; --c-amber-400: 138 98 20; --c-amber-500: 160 116 28; --c-amber-600: 184 142 59; --c-amber-700: 211 180 113; --c-amber-800: 232 212 166; --c-amber-900: 244 232 207; --c-amber-950: 250 244 230; --c-brand-50: 58 23 9; --c-brand-100: 85 35 17; --c-brand-200: 110 46 24; --c-brand-300: 125 66 43; --c-brand-400: 154 82 54; --c-brand-500: 170 96 66; --c-brand-600: 208 113 76; --c-brand-700: 224 152 122; --c-brand-800: 238 194 174; --c-brand-900: 247 224 213; --c-brand-950: 252 239 233; --bg: #f7f3ec; --fg: #1c1915; --surface: #fffdf8; --surface-2: #f1ece3; --card: linear-gradient(180deg, #fffdf8, #fffbf5); --card-strong: linear-gradient(180deg, #fffdf8, #fffdf8); --line: rgb(var(--c-ink) / 0.1); --line-hi: rgb(var(--c-ink) / 0.18); --shadow: 0 1px 2px rgba(60, 40, 20, 0.04), 0 12px 28px -20px rgba(60, 40, 20, 0.2); --shadow-hi: 0 1px 2px rgba(60, 40, 20, 0.05), 0 22px 44px -24px rgba(60, 40, 20, 0.3); --rim: rgba(255, 255, 255, 0.9); --glass-nav: rgba(251, 248, 243, 0.66); --accent: #2e241d; --accent-hi: #43362c; --accent-rgb: 46, 36, 29; --on-accent: #f7f3ec; --clay: #9a5236; --ring-ok: #4f7448; --ring-good: #66733d; --ring-fair: #86642a; --ring-low: #a85a40; --chart-1: #b0704f; --chart-2: #6f8a63; --chart-3: #6b7f93; --scale-1: #b06a50; --scale-2: #9a7a3a; --scale-3: #6f8a63; --scale-4: #4f7448; --glow-a: transparent; --glow-b: transparent; --glow-c: transparent; --ease: cubic-bezier(0.22, 1, 0.36, 1); --t-fast: 0.2s; --t-med: 0.4s; --t-slow: 0.7s; --fg: #000; color-scheme: light; }
   .text-white, .heading-xl, .heading-hero, .section-title, .stat-value, .kpi b, .result-value { color: #000 !important; }
   .btn-primary { background: none !important; color: #000 !important; border: 1px solid #000 !important; box-shadow: none !important; }
 }

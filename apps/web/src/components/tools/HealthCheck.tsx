@@ -130,7 +130,7 @@ export function HealthCheck() {
               <Stat label="Emergency fund" value={`${report.metrics.emergencyMonths.toFixed(1)} mo`} tone={report.metrics.emergencyMonths >= 6 ? 'ok' : 'bad'} />
               <Stat label="Loan payments" value={`${Math.round(report.metrics.debtToIncome * 100)} % of pay`} tone={report.metrics.debtToIncome > 0.36 ? 'bad' : report.metrics.debtToIncome <= 0.1 ? 'ok' : undefined} />
             </div>
-            <div className="grid gap-1.5" aria-label="Score scale">
+            <div className="grid gap-1.5" aria-hidden="true">
               <div className="score-track relative h-2.5 rounded-full">
                 <i className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ground bg-white" style={{ left: `${report.score}%` }} />
               </div>

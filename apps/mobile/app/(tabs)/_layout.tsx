@@ -11,8 +11,8 @@ const glyph = (g: string) =>
     );
   };
 
-function TabLabel({ focused, color, children }: { focused: boolean; color: ColorValue; children: string }) {
-  return <Text style={{ color, fontSize: 11, fontWeight: focused ? '700' : '400' }}>{children}</Text>;
+function TabLabel({ focused, color, position, children }: { focused: boolean; color: ColorValue; position: string; children: string }) {
+  return <Text style={{ color, fontSize: 11, fontWeight: focused ? '700' : '400', marginStart: position === 'beside-icon' ? 12 : 0 }}>{children}</Text>;
 }
 
 export default function TabsLayout() {
