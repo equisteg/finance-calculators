@@ -109,6 +109,10 @@ export function BreakdownDonut(props: {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
   const share = Math.min(1, Math.max(0, Number.isFinite(props.share) ? props.share : 0));
+  // Each part's arc length, less a 3-unit gap where it meets the other part (no gap when one part is the whole ring);
+  // a tiny part keeps a 1-unit sliver so the legend's "1 %" is never an empty ring.
+  const gap = share > 0 && share < 1 ? 3 : 0;
+  const arc = (part: number) => (part > 0 ? Math.max(1, part * circumference - gap) : 0);
 
   return (
     <figure className="flex flex-col items-center my-6">
@@ -119,18 +123,26 @@ export function BreakdownDonut(props: {
           role="img"
           aria-label={`${props.firstLabel} ${Math.round(share * 100)}%, ${props.secondLabel} ${Math.round((1 - share) * 100)}%`}
         >
-          {/* second part: the full ring underneath */}
-          <circle cx="70" cy="70" r={radius} stroke="#6f9a62" strokeWidth="14" fill="transparent" />
-          {/* first part drawn on top */}
+          {/* Two arcs with a small gap between them, so the parts are told apart by more than colour (WCAG 1.4.1). */}
           <circle
             cx="70"
             cy="70"
             r={radius}
-            stroke="#c8653f"
+            style={{ stroke: 'var(--chart-2)' }}
             strokeWidth="14"
             fill="transparent"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference - share * circumference}
+            strokeDasharray={`${arc(1 - share)} ${circumference}`}
+            strokeDashoffset={-share * circumference}
+            className="transition-all duration-300 ease-out"
+          />
+          <circle
+            cx="70"
+            cy="70"
+            r={radius}
+            style={{ stroke: 'var(--chart-1)' }}
+            strokeWidth="14"
+            fill="transparent"
+            strokeDasharray={`${arc(share)} ${circumference}`}
             className="transition-all duration-300 ease-out"
           />
         </svg>
@@ -141,10 +153,10 @@ export function BreakdownDonut(props: {
       </div>
       <figcaption className="flex flex-wrap justify-center gap-4 mt-3 text-xs text-zinc-400">
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#c8653f]" /> {props.firstLabel} <b className="tabular-nums text-white">{Math.round(share * 100)} %</b>
+          <span className="w-2 h-2 rounded-full bg-[var(--chart-1)]" /> {props.firstLabel} <b className="tabular-nums text-white">{Math.round(share * 100)} %</b>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#6f9a62]" /> {props.secondLabel} <b className="tabular-nums text-white">{100 - Math.round(share * 100)} %</b>
+          <span className="w-2 h-2 rounded-full bg-[var(--chart-2)]" /> {props.secondLabel} <b className="tabular-nums text-white">{100 - Math.round(share * 100)} %</b>
         </span>
       </figcaption>
     </figure>

@@ -181,7 +181,9 @@ TC-W-DEBT-009 Pro what-if of 5,000 shows how much sooner and cheaper, with three
     Test Id Text Should Be    whatif-result    Paying ₹5,000 more a month makes you debt-free 5 mo sooner and saves ₹18,110 in interest.
     ${lines}=    Count Of    [data-testid="debt-whatif"] svg polyline
     Should Be Equal As Integers    ${lines}    3
-    Evidence    What-if: 5 mo sooner, ₹18,110 saved, 3 lines
+    ${dash}=    Execute Javascript    return [...document.querySelectorAll('[data-testid="debt-whatif"] svg polyline')].map(l => l.getAttribute('stroke-dasharray') || 'solid').join('|')
+    Should Be Equal    ${dash}    solid|7 5|2 4    The three lines must differ by line style, not colour alone
+    Evidence    What-if: 5 mo sooner, ₹18,110 saved, 3 lines (solid, dashed, dotted)
     Click Settled    xpath=//*[@data-testid="debt-whatif"]//summary
     Element Should Contain    css=[data-testid="debt-whatif"] summary    Month-by-month schedule (22 months)
     ${rows}=    Count Of    [data-testid="debt-whatif"] tbody tr

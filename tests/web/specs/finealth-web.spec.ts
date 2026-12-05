@@ -33,7 +33,7 @@ test.describe("FN-W :: Finealth Web Application", () => {
     // --- Warm paper ground -------------------------------------------------
     // globals.css sets --bg: #f5f1ea (light "Paper", the default when the device has no dark preference).
     const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg, "body must paint the warm paper ground").toBe("rgb(245, 241, 234)");
+    expect(bodyBg, "body must paint the warm ivory ground").toBe("rgb(247, 243, 236)");
 
     // --- Tailwind actually compiled ---------------------------------------
     // If the stylesheet failed to build, utility classes resolve to nothing and

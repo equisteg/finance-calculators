@@ -168,6 +168,27 @@
   "Remarks / old TC ID": "FN-W05; Playwright twin tests/web/specs/finealth-web.spec.ts FN-W05"
  },
  {
+  "TC ID": "TC-W-CALC-009",
+  "Feature": "Calculators",
+  "Platform": "Web",
+  "Test Type": "Functional",
+  "Scenario": "Positive",
+  "Test Case Description": "EMI result reads in the text colour, the donut parts have a gap, and printing from dark mode uses light colours and dark ink",
+  "REQ / NFR": "REQ-023, REQ-030, NFR-009",
+  "Priority": "P2",
+  "Sanity": "N",
+  "Regression": "Y",
+  "Integration": "N",
+  "Preconditions": "Website open in Chrome, fresh browser storage, currency INR",
+  "Test Data": "Example loan ₹30,00,000 at 8.5 % for 20 years",
+  "Steps": "1. Open /emi-calculator/ and read the colour of the big EMI figure\n2. Add up the two donut arcs\n3. Open /emi-calculator/ with the device in dark mode (no theme chosen) and print it (print media)\n4. Read the big EMI figure's colour in print",
+  "Expected Result": "1. The text colour (no clay or accent colour)\n2. Shorter than the full ring: a small gap separates the parts\n3. Light chart and ring colours (--chart-1 #b0704f, --ring-ok #4f7448)\n4. Black rgb(0, 0, 0)",
+  "Automatable": "Y",
+  "Automation Script": "tests/automation/web/calc/calculators.robot :: TC-W-CALC-009",
+  "Status": "Not run",
+  "Remarks / old TC ID": "v12 Refined Warm review round 2"
+ },
+ {
   "TC ID": "TC-W-TOOL-001",
   "Feature": "Tools library",
   "Platform": "Web",

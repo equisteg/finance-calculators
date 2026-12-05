@@ -278,12 +278,12 @@ export function ScoreRing({ score, label }: { score: number; label: string }) {
   const r = 56;
   const c = 2 * Math.PI * r;
   const s = Math.max(0, Math.min(100, score));
-  const colour = s >= 80 ? '#5f8552' : s >= 60 ? '#7d8a32' : s >= 40 ? '#b8862a' : '#c0503d';
+  const colour = s >= 80 ? 'var(--ring-ok)' : s >= 60 ? 'var(--ring-good)' : s >= 40 ? 'var(--ring-fair)' : 'var(--ring-low)';
   return (
     <div className="relative w-40 h-40 shrink-0" role="img" aria-label={`Score ${s} out of 100, ${label}`}>
       <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140" aria-hidden="true">
         <circle cx="70" cy="70" r={r} className="stroke-zinc-800" strokeWidth="14" fill="none" />
-        <circle cx="70" cy="70" r={r} className="ring-arc" stroke={colour} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (s / 100) * c} style={{ '--ring-c': c } as CSSProperties} />
+        <circle cx="70" cy="70" r={r} className="ring-arc" strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (s / 100) * c} style={{ '--ring-c': c, stroke: colour } as CSSProperties} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span key={s} className="text-4xl font-black font-serif tabular-nums text-white value-pop" data-testid="health-score">
@@ -294,6 +294,9 @@ export function ScoreRing({ score, label }: { score: number; label: string }) {
     </div>
   );
 }
+
+/** Line styles by series: solid, dashed, dotted, so the lines differ by more than colour (WCAG 1.4.1). */
+const SERIES_DASH: Array<string | undefined> = [undefined, '7 5', '2 4'];
 
 /** Simple line chart (one or more series over the same x range). */
 export function LineChart(props: {
@@ -314,8 +317,8 @@ export function LineChart(props: {
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.ariaLabel}>
         <line x1={pad.l} x2={W - pad.r} y1={y(0)} y2={y(0)} className="stroke-zinc-700" />
-        {props.series.map((s) => (
-          <polyline key={s.name} fill="none" stroke={s.colour} strokeWidth="2.5" points={s.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
+        {props.series.map((s, k) => (
+          <polyline key={s.name} fill="none" style={{ stroke: s.colour }} strokeWidth="2.5" strokeDasharray={SERIES_DASH[k % SERIES_DASH.length]} points={s.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
         ))}
         {ticks.map((t) => (
           <text key={t} x={x(t)} y={H - 6} className="fill-zinc-400" fontSize="11" textAnchor={t === 0 ? 'start' : t === n - 1 ? 'end' : 'middle'}>
@@ -327,9 +330,9 @@ export function LineChart(props: {
         </text>
       </svg>
       <figcaption className="flex flex-wrap gap-4 mt-2 text-xs uppercase tracking-wider text-zinc-400">
-        {props.series.map((s) => (
+        {props.series.map((s, k) => (
           <span key={s.name} className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 inline-block" style={{ background: s.colour }} /> {s.name}
+            <svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" strokeWidth="2.5" style={{ stroke: s.colour }} strokeDasharray={SERIES_DASH[k % SERIES_DASH.length]} /></svg> {s.name}
           </span>
         ))}
       </figcaption>

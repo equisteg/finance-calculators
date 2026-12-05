@@ -9,7 +9,7 @@ Test Teardown     Close Finealth
 Test Tags         web    nav
 
 *** Variables ***
-${LIGHT_BG}       rgb(245, 241, 234)
+${LIGHT_BG}       rgb(247, 243, 236)
 ${DARK_BG}        rgb(20, 17, 14)
 ${TOGGLE}         css=[data-testid="theme-toggle"]
 ${MAIN_NAV}       xpath=//header//nav[@aria-label="Main"]
