@@ -51,7 +51,7 @@ TC-W-SEO-002 robots.txt allows crawling, blocks API crawling and points to the s
     Should Contain    ${txt}    Sitemap: ${PROD}/sitemap.xml
     Should Not Match Regexp    ${txt}    (?m)^Disallow: /$
     ${guide}=    Fetch OK    /llms.txt
-    Should Contain    ${guide}    # Finealth
+    Should Contain    ${guide}    \# Finealth
     Should Contain    ${guide}    ${PROD}/tools/
 
 TC-W-SEO-003 A staging build (NEXT_PUBLIC_NOINDEX=1) lets crawlers see noindex without advertising a sitemap
