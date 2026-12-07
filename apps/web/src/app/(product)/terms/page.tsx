@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <LegalPage title="Terms of use">
       <p>
-        These terms are an agreement between you and Equisteg ({config.businessAddress}) for the use of Finealth on the web and on Android, including
+        These terms are an agreement between you and Equisteg for the use of Finealth on the web and on Android, including
         Finealth Pro. By using Finealth, or by buying Pro, you accept them. If you do not accept them, please do not use Finealth.
       </p>
 
@@ -20,9 +20,7 @@ export default function Page() {
         does not recommend, rate or sell any financial product.
       </p>
       <p>
-        Equisteg is not registered as an investment adviser, research analyst, financial planner, tax practitioner, insurance intermediary or credit
-        provider with SEBI, RBI, IRDAI or any other regulator in any country, and nothing in Finealth creates an adviser, fiduciary or professional
-        relationship with you. Paying for Pro buys software features (no ads, extra tools and reports); it does not buy advice.
+        Finealth does not provide regulated financial services or create an adviser, fiduciary or professional relationship with you. Paying for Pro buys software features (no ads, extra tools and reports); it does not buy advice.
       </p>
 
       <h2>2. Accuracy and estimates</h2>
@@ -56,8 +54,8 @@ export default function Page() {
       <ul>
         <li>Pro is sold pay per report: each payment is a one-time report unlock that opens every Pro feature for one hour from the moment it is first opened, and then ends by itself. There is no subscription or renewal. A website unlock can be opened in up to 2 browsers during its hour; a Google Play unlock works on the phone it was bought on. An unlock must be opened within 72 hours of paying; an unused payment is refunded (see the Refund &amp; cancellation policy).</li>
         <li>Pro Yearly, Pro Lifetime and Pro Monthly are no longer sold. Purchases of them made before 4 December 2026 keep working on their original terms until they end.</li>
-        <li>Prices are shown before you pay. Indian prices include GST. Before paying on the web you confirm that you have read these terms.</li>
-        <li>Pro is tied to the payment ID on your receipt, not to an account. We keep no payment details; Razorpay or Google Play is the record of your payment.</li>
+        <li>Prices are shown before you pay. The checkout displays the applicable price and taxes before payment. Before paying on the web you confirm that you have read these terms.</li>
+        <li>Pro is tied to the payment ID on your receipt, not to an account. Razorpay or Google Play keeps the transaction record; see the Privacy policy for how Finealth verifies purchases.</li>
         <li>If a payment is refunded or charged back, Pro stops (a report unlock ends within its hour anyway; an older plan within 7 days).</li>
         <li>Refunds and cancellation follow the Refund &amp; cancellation policy. Google Play purchases also follow Google Play&apos;s refund rules.</li>
       </ul>
@@ -97,8 +95,7 @@ export default function Page() {
       <h2>11. Changes, law and disputes</h2>
       <p>
         We may update these terms and will change the date above when we do; the version in force when you used Finealth or bought Pro applies to that
-        use or purchase. These terms are governed by the laws of India. Please contact us first so we can try to resolve any complaint; otherwise the
-        courts at the place of Equisteg&apos;s registered office have jurisdiction, subject to section 9.
+        use or purchase. These terms are governed by the laws of India. Please contact us first so we can try to resolve any complaint; but you do not have to waive or delay any complaint, remedy, or right to bring a claim that applicable law gives you.
       </p>
       <p>
         Contact and grievances: <a href={`mailto:${config.contactEmail}`}>{config.contactEmail}</a>. We aim to acknowledge complaints within 24 hours

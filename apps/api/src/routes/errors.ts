@@ -1,10 +1,16 @@
-// POST /api/v1/errors — client error reports. Scrubbed again here, written as one Workers Logs line, never stored.
+// POST /api/v1/errors — keep only allowlisted diagnostics, never raw client text.
 import { Hono } from 'hono';
 import type { AppEnv } from '../env.ts';
 import { HttpError, readJsonObject } from '../lib/http.ts';
-import { logLine, scrub, sha256Hex } from '../lib/scrub.ts';
+import { logLine } from '../lib/scrub.ts';
 
 const PLATFORMS = ['web', 'android', 'ios'] as const;
+const ROUTES = new Set([
+  '/', '/about', '/compound-interest', '/contact', '/debt-payoff', '/emi-calculator',
+  '/goal-planner', '/health-check', '/loan-prepayment', '/my-plan', '/pricing',
+  '/privacy', '/pro', '/quick-calculators', '/refund', '/retirement-planner',
+  '/sip-calculator', '/terms', '/tools',
+]);
 
 const optStr = (v: unknown, max: number, field: string): string | undefined => {
   if (v === undefined || v === null) return undefined;
@@ -12,16 +18,17 @@ const optStr = (v: unknown, max: number, field: string): string | undefined => {
   return v.slice(0, max);
 };
 
-/** Keep only the path of a route or URL (origin, query string and fragment dropped). */
-function safeRoute(u: string | undefined): string | undefined {
-  if (!u) return undefined;
-  let path: string;
+/** Keep a known route label, never a caller-provided URL or path segment. */
+function routeLabel(input: string | undefined): string | undefined {
+  if (!input) return undefined;
   try {
-    path = new URL(u).pathname;
+    const path = new URL(input, 'https://finealth.invalid').pathname.replace(/\/$/, '') || '/';
+    if (ROUTES.has(path)) return path;
+    if (path.startsWith('/tools/')) return '/tools/:tool';
+    return 'other';
   } catch {
-    path = u.split(/[?#]/)[0] ?? '';
+    return 'other';
   }
-  return path ? scrub(path).slice(0, 200) : undefined;
 }
 
 export const errors = new Hono<AppEnv>();
@@ -32,22 +39,10 @@ errors.post('/', async (c) => {
     throw new HttpError(400, 'invalid_request', 'platform must be web, android or ios.');
   }
   if (typeof b.message !== 'string' || !b.message.trim()) throw new HttpError(400, 'invalid_request', 'message is required.');
-  const message = scrub(b.message.slice(0, 1000));
-  const stack = optStr(b.stack, 3000, 'stack');
-  const release = optStr(b.release, 64, 'release');
-  // The web sends `route`; `url` is accepted for older clients.
+  // Maintain the request contract for existing clients; no raw diagnostics are retained.
+  optStr(b.stack, 3000, 'stack');
+  optStr(b.release, 64, 'release');
   const route = optStr(b.route, 500, 'route') ?? optStr(b.url, 500, 'url');
-  const scrubbedStack = stack ? scrub(stack) : undefined;
-  const fp = await sha256Hex(`${b.platform}|${message.slice(0, 200)}|${(scrubbedStack ?? '').split('\n')[1]?.trim() ?? ''}`, 8);
-  logLine({
-    rid: c.get('rid'),
-    evt: 'client_error',
-    platform: b.platform,
-    fp,
-    release: release ? scrub(release) : undefined,
-    route: safeRoute(route),
-    message,
-    stack: scrubbedStack,
-  });
+  logLine({ evt: 'client_error', platform: b.platform, route: routeLabel(route) });
   return c.body(null, 204);
 });
