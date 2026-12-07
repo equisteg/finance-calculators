@@ -143,7 +143,7 @@ TC-W-SEO-008 Each indexable planner page has exactly one h1 and the html lang is
 
 TC-W-SEO-009 The browser tab shows the Finealth icon, not the Next.js default
     [Documentation]    The favicon, the SVG icon and the Apple touch icon are linked from every page and are the Finealth
-    ...    mark (terracotta square with a white spark). c30c7d42… is the md5 of the favicon create-next-app ships.
+    ...    mark (espresso square with a wheat spark, v12 Refined Warm). c30c7d42… is the md5 of the favicon create-next-app ships.
     [Tags]    regression    P3
     Open Finealth    /
     FOR    ${path}    IN    /    /health-check/    /tools/
@@ -153,7 +153,7 @@ TC-W-SEO-009 The browser tab shows the Finealth icon, not the Next.js default
         Page Should Contain Element    css=head link[rel="apple-touch-icon"][href^="/apple-icon.png"]
     END
     ${svg}=    Fetch OK    /icon.svg
-    Should Contain    ${svg}    \#d4683f    icon.svg is not the Finealth mark
+    Should Contain    ${svg}    \#2e241d    icon.svg is not the Finealth mark
     ${ico}=    Evaluate    requests.get($BASE_URL + '/favicon.ico', timeout=30)    modules=requests
     Should Be Equal As Integers    ${ico.status_code}    200    /favicon.ico answered ${ico.status_code}
     Should Be True    $ico.content[:4] == b'\\x00\\x00\\x01\\x00'    /favicon.ico is not an ICO file

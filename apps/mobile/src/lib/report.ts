@@ -9,7 +9,7 @@ export function reportHtml(r: HealthReport, money: (n: number) => string, date =
     .join('');
   const actions = r.actions.map((a) => `<li><b>${esc(a.title)}</b> (+${a.pointsAvailable} pts)<br/>${esc(a.detail)}</li>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"/><style>
-body{font-family:sans-serif;color:#1c1915;padding:24px}h1{color:#a84b2a}table{border-collapse:collapse;width:100%}
+body{font-family:sans-serif;color:#1c1915;padding:24px}h1{color:#2e241d}table{border-collapse:collapse;width:100%}
 td,th{border:1px solid #ddd;padding:6px;text-align:left;font-size:12px}.note{font-size:11px;color:#5c544a;margin-top:24px}
 </style></head><body>
 <h1>Finealth health report</h1><p>${esc(date.toISOString().slice(0, 10))} · Score <b>${r.score}/100</b> (${esc(r.grade)})</p>

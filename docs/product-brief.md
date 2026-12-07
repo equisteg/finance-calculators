@@ -39,7 +39,7 @@ Every REQ has test cases in `tests/cases/test-cases.xlsx` (sheet Test Cases; rea
 | REQ-020 | Country tax engines (AU, CA, SG, NZ, US joint, India detail) |
 | REQ-021 | Payment acknowledgement and strengthened disclaimers |
 | REQ-022 | Gap-free tool layouts with key figures in the heading |
-| REQ-023 | Warm Editorial look: light and dark modes, floating glass nav, bento planners, calm motion |
+| REQ-023 | Refined Warm look (v12, founder choice 5 Dec 2026; was Warm Editorial): light and dark modes, floating glass nav, bento planners, calm motion; espresso actions (wheat in dark mode), sage for health, clay only as a small accent, neutral icon tiles, muted score and chart colours, no glows or light sweeps |
 | REQ-024 | One header and footer on every page, skip link, compact phone home, stable planner layout, honest market labels |
 | REQ-025 | Home page, a landing page only (no calculator inputs): hero with a live score card, planners, how it works, popular calculators, a quick calculators card, Free vs Pro, privacy promise, questions and a final call to action |
 | REQ-026 | Quick calculators page (/quick-calculators/): honest market reference values with their history and the quick calculators for the visitor's country (moved off the home page, founder request 11 Nov 2026) |
@@ -85,7 +85,7 @@ India (INR) first; USD, GBP, EUR supported in every tool. English.
 financial health check, financial health score, debt payoff planner, snowball vs avalanche calculator, goal planner calculator, retirement calculator india, monte carlo retirement calculator, loan prepayment calculator (reduce EMI or tenure), SIP calculator, EMI calculator. Intent: informational/transactional tools.
 
 ## 9. Brand
-Finealth identity (v10 "Warm Editorial", founder choice 10 Nov 2026): light "Paper" `#f5f1ea` and dark "Espresso" `#14110e` modes (device setting, with a switch); terracotta = act, sage = gain, clay = loss, ochre = Pro; Fraunces serif headings with an italic terracotta accent, Inter body; the score ring and health-score number stay the hero visual. The Android shell still uses the old dark look until it is ported (RSK-011).
+Finealth identity (v12 "Refined Warm", founder choice 5 Dec 2026, chosen from three directions; grew out of v10 "Warm Editorial"): light ivory `#f7f3ec` and dark `#14110e` modes (device setting, with a switch); espresso `#2e241d` = act (wheat `#e2cfa6` in dark mode), sage = gain and health, clay `#9a5236` = small accent and loss, muted ochre = Pro; Fraunces serif headings with one italic clay accent, Inter body; neutral icon tiles; no glows, light sweeps or bright red/green. Quiet 3D: the home score card tilts toward the pointer, planner cards tilt on hover, sections rise in with a little perspective. The logo is an espresso tile with a wheat spark. The Android app uses the same palette (`apps/mobile/src/theme/tokens.ts`) and icon.
 
 ## 10. Policy risk check
 AdSense: finance tools allowed; ads kept outside results. Play: no financial-services declaration needed for calculators and planners (re-check at submission). No personalised advice.

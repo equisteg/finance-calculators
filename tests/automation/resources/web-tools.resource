@@ -71,7 +71,7 @@ Choose Site Currency
 Calc Headline Should Be
     [Documentation]    The large figure of a stand-alone calculator (SIP, EMI, compound interest).
     [Arguments]    ${value}
-    Wait Until Keyword Succeeds    10s    0.3s    Element Text Should Be    css=.calc-result .gradient-text    ${value}
+    Wait Until Keyword Succeeds    10s    0.3s    Element Text Should Be    css=.calc-result .result-value    ${value}
 
 Calc Row Should Be
     [Documentation]    A labelled line or tile in a stand-alone calculator's result card (labels as written in the DOM).

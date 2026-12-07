@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Alert, Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { PLAN_LABELS, PRO_FEATURES, REPORT_PRICE } from '@finealth/finance-core';
 import { usePro } from '@/components/ProProvider';
@@ -7,6 +7,10 @@ import { Button, Card, Notice, Screen, TextField, useStyles } from '@/components
 import { loadPrices, type PlayPrice } from '@/lib/billing';
 import { config, PLAY } from '@/lib/config';
 import { KEY_HINT } from '@/lib/pro';
+import { openProLink } from '@/lib/proLinks';
+
+const openLink = (url: string, fallback: string) =>
+  openProLink(url, (target) => Linking.openURL(target), () => Alert.alert('Could not open link', fallback));
 
 const timeOf = (s: number) => new Date(s * 1000).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -47,11 +51,13 @@ export default function ProScreen() {
         <Card testID="pro-active">
           <Text style={{ color: p.ok, fontWeight: '700', fontSize: 18 }}>{PLAN_LABELS[c.plan]} is active</Text>
           <Text style={{ color: p.muted }}>
-            {pro.status.src === 'play' ? 'Bought on Google Play. Manage or cancel it in Google Play → Payments & subscriptions.' : 'Bought on the Finealth website.'}
+            {pro.status.src !== 'play' ? 'Bought on the Finealth website.' : c.plan === 'pro_lifetime'
+              ? 'Bought on Google Play as a one-time purchase. There is no subscription to cancel.'
+              : 'Bought on Google Play. Manage or cancel it in Google Play → Payments & subscriptions.'}
           </Text>
           <Text style={{ color: p.muted, fontSize: 12 }}>The app re-checks your purchase every few days; it keeps working offline in between.</Text>
           {pro.status.src === 'play' && c.plan !== 'pro_lifetime' ? (
-            <Button title="Manage subscription" kind="secondary" onPress={() => Linking.openURL(`https://play.google.com/store/account/subscriptions?sku=${PLAY.subscriptionId}&package=com.tezech.finealth`)} />
+            <Button title="Manage subscription" kind="secondary" onPress={() => openLink(`https://play.google.com/store/account/subscriptions?sku=${PLAY.subscriptionId}&package=com.tezech.finealth`, 'Open Google Play, then go to Payments & subscriptions → Subscriptions.')} />
           ) : null}
           {/* A Play purchase belongs to the Google account and comes back by itself (purchase sync), so "remove" would not stick. */}
           {pro.status.src === 'play' ? (
@@ -92,11 +98,11 @@ export default function ProScreen() {
       ) : null}
       <Text style={{ color: p.muted, fontSize: 12, lineHeight: 18 }}>
         Payment is handled by Google Play. Each unlock is a one-time payment; nothing renews. By buying you agree to the{' '}
-        <Text accessibilityRole="link" style={{ color: p.accent }} onPress={() => Linking.openURL(`${config.siteUrl}/terms/`)}>
+        <Text accessibilityRole="link" style={{ color: p.accent, textDecorationLine: 'underline' }} onPress={() => openLink(`${config.siteUrl}/terms/`, `To read the Terms, open ${config.siteUrl}/terms/ in your browser.`)}>
           Terms
         </Text>{' '}
         and{' '}
-        <Text accessibilityRole="link" style={{ color: p.accent }} onPress={() => Linking.openURL(`${config.siteUrl}/refund/`)}>
+        <Text accessibilityRole="link" style={{ color: p.accent, textDecorationLine: 'underline' }} onPress={() => openLink(`${config.siteUrl}/refund/`, `To read the Refund policy, open ${config.siteUrl}/refund/ in your browser.`)}>
           Refund policy
         </Text>
         , and that Finealth gives estimates, not financial advice.

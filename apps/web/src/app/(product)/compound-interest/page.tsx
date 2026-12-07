@@ -116,7 +116,7 @@ export default function CompoundInterestCalculator() {
             Future Balance
           </span>
           <div>
-            <div className="mt-2 font-bold tabular-nums gradient-text text-[clamp(1.8rem,1.2rem+2vw,2.6rem)] leading-tight">{money(growth.maturity)}</div>
+            <div className="mt-2 font-bold tabular-nums result-value text-[clamp(1.8rem,1.2rem+2vw,2.6rem)] leading-tight">{money(growth.maturity)}</div>
           <div className="fitgrid grid gap-2 mt-4">
             <div className="stat !p-3"><span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Money multiplied</span><span className="block mt-0.5 font-bold tabular-nums text-white whitespace-nowrap">{growth.invested > 0 ? `${(growth.maturity / growth.invested).toFixed(2)}×` : "—"}</span></div>
             <div className="stat !p-3"><span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Years</span><span className="block mt-0.5 font-bold tabular-nums text-white whitespace-nowrap">{years}</span></div>

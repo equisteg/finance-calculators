@@ -3,6 +3,7 @@ Documentation     Stand-alone calculators (feature: CALC, REQ-015): /sip-calcula
 ...               Golden numbers from packages/finance-core/src/finance.test.ts, reproduced through the pages' sliders.
 ...               Test cases: tests/cases/test-cases.xlsx, sheet "Test Cases" (fragment tests/cases/fragments/web-tools.json).
 Resource          ../../resources/web-tools.resource
+Library           ../../libraries/WebSiteLib.py
 Test Teardown     Close Finealth
 Test Tags         web    calc
 
@@ -151,3 +152,21 @@ TC-W-CALC-008 Every stand-alone calculator page returns 200, loads its own asset
         Evidence    ${path}
         Close Finealth
     END
+
+TC-W-CALC-009 EMI result reads in the text colour, the donut parts have a gap, and printing from dark mode uses light colours and dark ink
+    [Tags]    regression    P2
+    Open Finealth    /emi-calculator/
+    ${fg}=    Get Computed Style    body    color
+    ${big}=    Get Computed Style    .calc-result .result-value    color
+    Should Be Equal    ${big}    ${fg}    The EMI figure should use the text colour, not the accent
+    ${arcs}=    Execute Javascript    return [...document.querySelectorAll('.calc-result figure svg circle')].map(c => parseFloat(c.getAttribute('stroke-dasharray'))).reduce((a, b) => a + b, 0)
+    ${ring}=    Evaluate    2 * math.pi * 54    modules=math
+    Should Be True    ${arcs} < ${ring} - 4    The two donut parts should leave a gap between them (arcs ${arcs} of ${ring})
+    Open Finealth    /emi-calculator/    dark=True
+    Emulate Media    print
+    ${vars}=    Execute Javascript    const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--chart-1').trim(), s.getPropertyValue('--ring-ok').trim()].join('|')
+    Should Be Equal    ${vars}    \#b0704f|\#4f7448    Dark mode printed with the dark chart colours
+    ${ink}=    Get Computed Style    .calc-result .result-value    color
+    Should Be Equal    ${ink}    rgb(0, 0, 0)
+    Emulate Media    screen
+    Evidence    Text-colour result, gapped donut, light colours and black ink in print from dark mode

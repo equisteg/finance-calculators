@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------ */
-/* Finealth design system v10 "Warm Editorial"                          */
+/* Finealth design system v12 "Refined Warm" (on v10 "Warm Editorial") */
 /* Light "Paper" and dark "Espresso" modes share one set of meanings:   */
-/* terracotta = act, sage = gain, clay = loss, ochre = Pro.             */
+/* espresso = act, sage = gain, clay = accent and loss, ochre = Pro.     */
 /* The mode follows the device; the header switch sets data-theme.      */
 /* Concept and contrast table: the "Warm Editorial" design doc.         */
 /* ------------------------------------------------------------------ */
 :root {
   --c-ink: 28 25 21;
-  --c-bg: 245 241 234;
+  --c-bg: 247 243 236;
   --c-zinc-50: 28 25 21;
   --c-zinc-100: 42 37 31;
   --c-zinc-200: 59 52 45;
@@ -22,7 +22,7 @@
   --c-zinc-700: 201 191 177;
   --c-zinc-800: 226 217 204;
   --c-zinc-900: 239 232 221;
-  --c-zinc-950: 245 241 234;
+  --c-zinc-950: 247 243 236;
   --c-emerald-50: 26 40 23;
   --c-emerald-100: 36 53 31;
   --c-emerald-200: 47 74 43;
@@ -37,9 +37,9 @@
   --c-red-50: 61 19 14;
   --c-red-100: 90 29 21;
   --c-red-200: 122 40 30;
-  --c-red-300: 143 49 39;
-  --c-red-400: 162 59 47;
-  --c-red-500: 180 71 58;
+  --c-red-300: 140 70 48;
+  --c-red-400: 160 84 58;
+  --c-red-500: 176 100 72;
   --c-red-600: 199 101 85;
   --c-red-700: 220 150 136;
   --c-red-800: 237 195 185;
@@ -59,33 +59,45 @@
   --c-brand-50: 58 23 9;
   --c-brand-100: 85 35 17;
   --c-brand-200: 110 46 24;
-  --c-brand-300: 143 61 32;
-  --c-brand-400: 168 75 42;
-  --c-brand-500: 191 90 53;
+  --c-brand-300: 125 66 43;
+  --c-brand-400: 154 82 54;
+  --c-brand-500: 170 96 66;
   --c-brand-600: 208 113 76;
   --c-brand-700: 224 152 122;
   --c-brand-800: 238 194 174;
   --c-brand-900: 247 224 213;
   --c-brand-950: 252 239 233;
-  --bg: #f5f1ea;
+  --bg: #f7f3ec;
   --fg: #1c1915;
-  --surface: #fbf8f3;
-  --surface-2: #efe8dd;
-  --card: linear-gradient(180deg, #fdfbf7, #f9f5ef);
-  --card-strong: linear-gradient(180deg, #fffdf9, #faf6f0);
+  --surface: #fffdf8;
+  --surface-2: #f1ece3;
+  --card: linear-gradient(180deg, #fffdf8, #fffbf5);
+  --card-strong: linear-gradient(180deg, #fffdf8, #fffdf8);
   --line: rgb(var(--c-ink) / 0.1);
   --line-hi: rgb(var(--c-ink) / 0.18);
-  --shadow: 0 1px 2px rgba(60, 40, 20, 0.05), 0 14px 34px -20px rgba(60, 40, 20, 0.28);
-  --shadow-hi: 0 1px 2px rgba(60, 40, 20, 0.06), 0 24px 48px -22px rgba(120, 60, 30, 0.32);
+  --shadow: 0 1px 2px rgba(60, 40, 20, 0.04), 0 12px 28px -20px rgba(60, 40, 20, 0.2);
+  --shadow-hi: 0 1px 2px rgba(60, 40, 20, 0.05), 0 22px 44px -24px rgba(60, 40, 20, 0.3);
   --rim: rgba(255, 255, 255, 0.9);
   --glass-nav: rgba(251, 248, 243, 0.66);
-  --accent: #a84b2a;
-  --accent-hi: #b4532f;
-  --accent-rgb: 168, 75, 42;
-  --on-accent: #ffffff;
-  --glow-a: rgba(214, 150, 100, 0.2);
-  --glow-b: rgba(158, 191, 143, 0.18);
-  --glow-c: rgba(227, 178, 91, 0.14);
+  --accent: #2e241d;
+  --accent-hi: #43362c;
+  --accent-rgb: 46, 36, 29;
+  --on-accent: #f7f3ec;
+  --clay: #9a5236;
+  --ring-ok: #4f7448;
+  --ring-good: #66733d;
+  --ring-fair: #86642a;
+  --ring-low: #a85a40;
+  --chart-1: #b0704f;
+  --chart-2: #6f8a63;
+  --chart-3: #6b7f93;
+  --scale-1: #b06a50;
+  --scale-2: #9a7a3a;
+  --scale-3: #6f8a63;
+  --scale-4: #4f7448;
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --glow-c: transparent;
   color-scheme: light;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast: 0.2s;
@@ -122,9 +134,9 @@
   --c-red-50: 251 234 230;
   --c-red-100: 247 214 207;
   --c-red-200: 243 189 177;
-  --c-red-300: 240 165 151;
-  --c-red-400: 234 139 120;
-  --c-red-500: 224 112 91;
+  --c-red-300: 226 170 148;
+  --c-red-400: 214 150 126;
+  --c-red-500: 200 128 102;
   --c-red-600: 200 90 70;
   --c-red-700: 162 70 54;
   --c-red-800: 122 52 40;
@@ -144,9 +156,9 @@
   --c-brand-50: 252 236 228;
   --c-brand-100: 248 217 202;
   --c-brand-200: 243 194 173;
-  --c-brand-300: 235 157 124;
-  --c-brand-400: 226 128 90;
-  --c-brand-500: 212 104 63;
+  --c-brand-300: 222 170 146;
+  --c-brand-400: 211 154 126;
+  --c-brand-500: 196 136 108;
   --c-brand-600: 185 83 46;
   --c-brand-700: 150 67 37;
   --c-brand-800: 112 50 28;
@@ -161,16 +173,28 @@
   --line: rgb(var(--c-ink) / 0.1);
   --line-hi: rgb(var(--c-ink) / 0.18);
   --shadow: inset 0 1px 0 rgba(255, 240, 220, 0.05), 0 18px 40px -24px rgba(0, 0, 0, 0.75);
-  --shadow-hi: inset 0 1px 0 rgba(255, 240, 220, 0.07), 0 24px 48px -22px rgba(226, 128, 90, 0.28);
+  --shadow-hi: inset 0 1px 0 rgba(255, 240, 220, 0.07), 0 24px 48px -22px rgba(0, 0, 0, 0.6);
   --rim: rgba(255, 240, 220, 0.1);
   --glass-nav: rgba(31, 26, 22, 0.6);
-  --accent: #e2805a;
-  --accent-hi: #ea9470;
-  --accent-rgb: 226, 128, 90;
-  --on-accent: #14110e;
-  --glow-a: rgba(226, 128, 90, 0.11);
-  --glow-b: rgba(158, 191, 143, 0.06);
-  --glow-c: rgba(227, 178, 91, 0.06);
+  --accent: #e2cfa6;
+  --accent-hi: #ecdcb8;
+  --accent-rgb: 226, 207, 166;
+  --on-accent: #1a1511;
+  --clay: #d39a7e;
+  --ring-ok: #8fb585;
+  --ring-good: #b3bd82;
+  --ring-fair: #d2ab6a;
+  --ring-low: #d38a70;
+  --chart-1: #cf9479;
+  --chart-2: #9cb98f;
+  --chart-3: #9fb0c2;
+  --scale-1: #d4a28d;
+  --scale-2: #dcc493;
+  --scale-3: #a9bd9f;
+  --scale-4: #7fa874;
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --glow-c: transparent;
   color-scheme: dark;
   }
 }
@@ -202,9 +226,9 @@
   --c-red-50: 251 234 230;
   --c-red-100: 247 214 207;
   --c-red-200: 243 189 177;
-  --c-red-300: 240 165 151;
-  --c-red-400: 234 139 120;
-  --c-red-500: 224 112 91;
+  --c-red-300: 226 170 148;
+  --c-red-400: 214 150 126;
+  --c-red-500: 200 128 102;
   --c-red-600: 200 90 70;
   --c-red-700: 162 70 54;
   --c-red-800: 122 52 40;
@@ -224,9 +248,9 @@
   --c-brand-50: 252 236 228;
   --c-brand-100: 248 217 202;
   --c-brand-200: 243 194 173;
-  --c-brand-300: 235 157 124;
-  --c-brand-400: 226 128 90;
-  --c-brand-500: 212 104 63;
+  --c-brand-300: 222 170 146;
+  --c-brand-400: 211 154 126;
+  --c-brand-500: 196 136 108;
   --c-brand-600: 185 83 46;
   --c-brand-700: 150 67 37;
   --c-brand-800: 112 50 28;
@@ -241,16 +265,28 @@
   --line: rgb(var(--c-ink) / 0.1);
   --line-hi: rgb(var(--c-ink) / 0.18);
   --shadow: inset 0 1px 0 rgba(255, 240, 220, 0.05), 0 18px 40px -24px rgba(0, 0, 0, 0.75);
-  --shadow-hi: inset 0 1px 0 rgba(255, 240, 220, 0.07), 0 24px 48px -22px rgba(226, 128, 90, 0.28);
+  --shadow-hi: inset 0 1px 0 rgba(255, 240, 220, 0.07), 0 24px 48px -22px rgba(0, 0, 0, 0.6);
   --rim: rgba(255, 240, 220, 0.1);
   --glass-nav: rgba(31, 26, 22, 0.6);
-  --accent: #e2805a;
-  --accent-hi: #ea9470;
-  --accent-rgb: 226, 128, 90;
-  --on-accent: #14110e;
-  --glow-a: rgba(226, 128, 90, 0.11);
-  --glow-b: rgba(158, 191, 143, 0.06);
-  --glow-c: rgba(227, 178, 91, 0.06);
+  --accent: #e2cfa6;
+  --accent-hi: #ecdcb8;
+  --accent-rgb: 226, 207, 166;
+  --on-accent: #1a1511;
+  --clay: #d39a7e;
+  --ring-ok: #8fb585;
+  --ring-good: #b3bd82;
+  --ring-fair: #d2ab6a;
+  --ring-low: #d38a70;
+  --chart-1: #cf9479;
+  --chart-2: #9cb98f;
+  --chart-3: #9fb0c2;
+  --scale-1: #d4a28d;
+  --scale-2: #dcc493;
+  --scale-3: #a9bd9f;
+  --scale-4: #7fa874;
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --glow-c: transparent;
   color-scheme: dark;
 }
 
@@ -287,7 +323,7 @@ img, svg, video, canvas { max-width: 100%; }
     transition: border-color var(--t-med) var(--ease), transform var(--t-med) var(--ease), box-shadow var(--t-med) var(--ease), background var(--t-med) var(--ease);
   }
   .glass-strong { background: var(--card-strong); }
-  /* Liquid glass on touch: the card turns to frosted glass and a soft light follows the pointer on planner cards (--mx/--my, set by glassRim in HomeHero.tsx). */
+  /* Liquid glass on touch: the card turns to frosted glass and a soft light follows the pointer on planner cards (--mx/--my, no longer set: v12 turns the light off). */
   .lift { position: relative; }
   .lift::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--t-med) var(--ease); background: radial-gradient(18rem 18rem at var(--mx, 50%) var(--my, 0%), var(--rim), transparent 60%); }
   .lift:hover { transform: translateY(-3px); border-color: rgba(var(--accent-rgb), 0.45); box-shadow: var(--shadow-hi); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
@@ -453,7 +489,6 @@ img, svg, video, canvas { max-width: 100%; }
   .ad-placeholder { display: grid; place-items: center; gap: 0.25rem; min-height: 100px; padding: 0.9rem; border-radius: 1rem; border: 1px dashed rgb(var(--c-ink) / 0.18); background: repeating-linear-gradient(135deg, rgb(var(--c-ink) / 0.03) 0 12px, rgb(var(--c-ink) / 0.012) 12px 24px); color: rgb(var(--c-zinc-500)); font-size: 12px; text-align: center; }
   .ad-placeholder b { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(var(--c-zinc-400)); }
 }
-.score-track { background: linear-gradient(90deg, #c0503d 0 40%, #b8862a 40% 60%, #5f8552 60% 80%, #3f6b4c 80%); opacity: 0.95; }
 
 /* v9: landing hero, trust chips, planner cards */
 @layer components {
@@ -730,3 +765,85 @@ img, svg, video, canvas { max-width: 100%; }
   .plan-glow::before, .btn-primary::after { display: none !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------------------------ */
+/* v12 "Refined Warm" (5 Dec 2026, founder choice)                      */
+/* Warm Editorial grown up: espresso actions (wheat in dark mode), sage */
+/* for health, clay only as a small accent. No glows, no light sweeps,  */
+/* no coloured icon tiles, muted score colours. Depth comes from quiet  */
+/* 3D: the home score card tilts toward the pointer, planner cards tilt */
+/* on hover, sections rise in with a slight perspective as you scroll.  */
+/* Same safety rules as v11: transform only, never layout, off under    */
+/* reduced motion and in print.                                         */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .gradient-text { color: var(--clay); }
+  /* Big result figures (EMI, SIP maturity, growth) use the text colour: clay is for the headline accent and losses only. */
+  .result-value { color: var(--fg); font-family: var(--font-display), Georgia, serif; font-weight: 600; }
+  .proof-value { color: var(--fg); }
+  .faq summary::after { color: var(--clay); }
+
+  /* Buttons: a flat, solid action colour with a soft shadow on hover. */
+  .btn-primary { background: var(--accent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+  .btn-primary:not(:disabled):hover { background: var(--accent-hi); box-shadow: 0 12px 26px -16px rgba(var(--accent-rgb), 0.6); transform: translateY(-1px); }
+  .btn-primary::after { content: none; }
+
+  /* Icons: one neutral tile, the glyph in the text colour. */
+  .gicon { background: rgb(var(--c-ink) / 0.05); border: 1px solid var(--line); box-shadow: none; color: var(--fg); }
+  .gicon::before, .gicon::after { content: none; }
+  .gicon svg { filter: none; }
+
+  /* Pro marks: muted ochre, no glow. */
+  .pill-pro { color: rgb(var(--c-amber-300)); background: rgb(var(--c-amber-500) / 0.12); border: 1px solid rgb(var(--c-amber-500) / 0.32); box-shadow: none; }
+
+  /* Featured plan: a quiet border instead of the running light. */
+  .plan-glow { border-color: rgb(var(--c-amber-500) / 0.4) !important; }
+  .plan-glow::before { content: none; }
+
+  /* Home hero: the example score card sits on a 3D stage. */
+  .hero-stage { position: relative; display: grid; min-width: 0; }
+  .hero-float { display: none; }
+  @media (min-width: 1024px) {
+    .hero-stage { perspective: 1400px; }
+    .hero-stage > .hero-card { position: relative; z-index: 1; transform-style: preserve-3d; }
+    .hero-float { display: inline-flex; align-items: center; gap: 0.45rem; position: absolute; z-index: 2; right: -1rem; top: -1.1rem; padding: 0.45rem 0.8rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; color: var(--fg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-hi); }
+    .hero-float svg { width: 0.9rem; height: 0.9rem; color: rgb(var(--c-emerald-400)); }
+  }
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .hero-stage > .hero-card { transform: rotateX(var(--rx, 3deg)) rotateY(var(--ry, -6deg)); transition: transform 0.7s var(--ease); }
+    .hero-stage:hover > .hero-card { transition-duration: 0.25s; }
+    /* Floats twice (under 5 s) and then rests, so nothing keeps moving on its own (WCAG 2.2.2). */
+    .hero-float { animation: float-y 2.4s ease-in-out 2; }
+  }
+
+  /* Cards lift without the pointer light or the frosted blur (both washed out the text). */
+  .lift::after { content: none; }
+  .lift:hover { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  /* Planner cards tilt slightly toward the viewer on hover. */
+  @media (hover: hover) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .bento-card.lift:hover { transform: perspective(1000px) rotateX(3deg) rotateY(-3deg) translateY(-3px); }
+  }
+}
+.score-track { background: linear-gradient(90deg, var(--scale-1) 0 40%, var(--scale-2) 40% 60%, var(--scale-3) 60% 80%, var(--scale-4) 80%); opacity: 1; }
+
+/* Sections rise in with a touch of perspective as they scroll into view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { animation-name: rise-3d; }
+  }
+}
+@keyframes rise-3d { from { transform: perspective(1200px) translateY(26px) rotateX(7deg); } to { transform: none; } }
+@keyframes float-y { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@media print {
+  .hero-float { display: none !important; }
+  .hero-stage > .hero-card { transform: none !important; }
+  /* Paper is always white: print uses the light chart, ring and scale colours and dark ink, even from dark mode. */
+  /* Every light token, with a selector that outranks both dark blocks (device setting and the switch). */
+  html:root, html:root[data-theme], html:root:not([data-theme="light"]) { --c-ink: 28 25 21; --c-bg: 247 243 236; --c-zinc-50: 28 25 21; --c-zinc-100: 42 37 31; --c-zinc-200: 59 52 45; --c-zinc-300: 74 67 59; --c-zinc-400: 92 84 75; --c-zinc-500: 114 105 94; --c-zinc-600: 154 144 131; --c-zinc-700: 201 191 177; --c-zinc-800: 226 217 204; --c-zinc-900: 239 232 221; --c-zinc-950: 247 243 236; --c-emerald-50: 26 40 23; --c-emerald-100: 36 53 31; --c-emerald-200: 47 74 43; --c-emerald-300: 63 92 58; --c-emerald-400: 78 107 72; --c-emerald-500: 95 125 88; --c-emerald-600: 122 150 114; --c-emerald-700: 163 185 155; --c-emerald-800: 201 216 194; --c-emerald-900: 226 235 221; --c-emerald-950: 240 245 236; --c-red-50: 61 19 14; --c-red-100: 90 29 21; --c-red-200: 122 40 30; --c-red-300: 140 70 48; --c-red-400: 160 84 58; --c-red-500: 176 100 72; --c-red-600: 199 101 85; --c-red-700: 220 150 136; --c-red-800: 237 195 185; --c-red-900: 247 225 220; --c-red-950: 252 240 237; --c-amber-50: 51 36 10; --c-amber-100: 74 53 13; --c-amber-200: 94 67 14; --c-amber-300: 122 87 17; --c-amber-400: 138 98 20; --c-amber-500: 160 116 28; --c-amber-600: 184 142 59; --c-amber-700: 211 180 113; --c-amber-800: 232 212 166; --c-amber-900: 244 232 207; --c-amber-950: 250 244 230; --c-brand-50: 58 23 9; --c-brand-100: 85 35 17; --c-brand-200: 110 46 24; --c-brand-300: 125 66 43; --c-brand-400: 154 82 54; --c-brand-500: 170 96 66; --c-brand-600: 208 113 76; --c-brand-700: 224 152 122; --c-brand-800: 238 194 174; --c-brand-900: 247 224 213; --c-brand-950: 252 239 233; --bg: #f7f3ec; --fg: #1c1915; --surface: #fffdf8; --surface-2: #f1ece3; --card: linear-gradient(180deg, #fffdf8, #fffbf5); --card-strong: linear-gradient(180deg, #fffdf8, #fffdf8); --line: rgb(var(--c-ink) / 0.1); --line-hi: rgb(var(--c-ink) / 0.18); --shadow: 0 1px 2px rgba(60, 40, 20, 0.04), 0 12px 28px -20px rgba(60, 40, 20, 0.2); --shadow-hi: 0 1px 2px rgba(60, 40, 20, 0.05), 0 22px 44px -24px rgba(60, 40, 20, 0.3); --rim: rgba(255, 255, 255, 0.9); --glass-nav: rgba(251, 248, 243, 0.66); --accent: #2e241d; --accent-hi: #43362c; --accent-rgb: 46, 36, 29; --on-accent: #f7f3ec; --clay: #9a5236; --ring-ok: #4f7448; --ring-good: #66733d; --ring-fair: #86642a; --ring-low: #a85a40; --chart-1: #b0704f; --chart-2: #6f8a63; --chart-3: #6b7f93; --scale-1: #b06a50; --scale-2: #9a7a3a; --scale-3: #6f8a63; --scale-4: #4f7448; --glow-a: transparent; --glow-b: transparent; --glow-c: transparent; --ease: cubic-bezier(0.22, 1, 0.36, 1); --t-fast: 0.2s; --t-med: 0.4s; --t-slow: 0.7s; --fg: #000; color-scheme: light; }
+  .text-white, .heading-xl, .heading-hero, .section-title, .stat-value, .kpi b, .result-value { color: #000 !important; }
+  .btn-primary { background: none !important; color: #000 !important; border: 1px solid #000 !important; box-shadow: none !important; }
+}
+/* The logo keeps its own solid tile: espresso with a wheat star (wheat with an espresso star in dark mode). */
+.brand-mark { display: inline-flex; }
+.brand-mark .gicon { background: var(--accent); border-color: transparent; color: var(--on-accent); }
