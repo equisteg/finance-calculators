@@ -1,29 +1,25 @@
 *** Settings ***
-Documentation     POST /api/v1/errors (feature: Platform API, REQ-018): client error reports are logged with personal
-...               data scrubbed. Test cases: fragment tests/cases/fragments/api.json.
+Documentation     POST /api/v1/errors (feature: Platform API, REQ-018): client error reports keep only allowlisted
+...               diagnostic fields. Test cases: fragment tests/cases/fragments/api.json.
 Resource          ../../resources/api-android.resource
 Test Tags         api    errors
 
 *** Test Cases ***
-TC-A-ERR-001 An error report is accepted with 204 and logged with email, tax id, phone and URL secrets scrubbed
+TC-A-ERR-001 An error report is accepted with 204 and logs only allowlisted diagnostics
     [Tags]    regression    P1
     ${body}=    Catenate    SEPARATOR=
-    ...    {"platform": "web", "message": "Failed for priya@example.com with GSTIN 27AAPFU0939F1ZV and phone 9876543210",
-    ...    "stack": "Error: x\\n    at save (https://finealth.app/_next/app.js?token=secret123:1:2)", "release": "web@1.2.3",
-    ...    "route": "/invoice?client=priya@example.com\#x"}
+    ...    {"platform":"web","message":"A planner input could not be read",
+    ...    "stack":"Example client stack","release":"web@1.2.3","route":"/health-check/?section=debt"}
     ${r}=    Call API    POST    /api/v1/errors    ${body}
     Log API Result    ${r}
     Should Be Equal As Integers    ${r}[status]    204
     ${lines}=    Logs Should Contain Event    ${r}    client_error
-    ${line}=    Set Variable    ${lines}[0]
-    FOR    ${pii}    IN    priya@example.com    27AAPFU0939F1ZV    9876543210    secret123
-        Should Not Contain    ${line}    ${pii}
-    END
-    Should Contain    ${line}    [email]
-    Should Contain    ${line}    [taxid]
-    ${j}=    Evaluate    json.loads($line)    json
+    ${j}=    Evaluate    json.loads($lines[0])    json
     Should Be Equal    ${j}[platform]    web
-    Should Be Equal    ${j}[route]    /invoice
+    Should Be Equal    ${j}[route]    /health-check
+    ${keys}=    Evaluate    sorted($j)
+    ${expected}=    Create List    evt    platform    route    t
+    Should Be Equal    ${keys}    ${expected}
 
 TC-A-ERR-002 Reports over 4 KB get 413 and an unknown platform gets 400
     [Tags]    regression    P2

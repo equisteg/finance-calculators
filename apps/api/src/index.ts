@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppEnv } from './env.ts';
 import { errorJson, HttpError } from './lib/http.ts';
-import { logLine, scrub } from './lib/scrub.ts';
+import { logLine } from './lib/scrub.ts';
 import { canonicalHost, cors, mutationGuard, rateLimit, securityHeaders } from './lib/security.ts';
 import { razorpayConfigured } from './lib/razorpay.ts';
 import { loadSigner } from './lib/signing.ts';
@@ -15,6 +15,15 @@ import { licence } from './routes/licence.ts';
 import { play } from './routes/play.ts';
 
 export const app = new Hono<AppEnv>();
+
+const LOGGABLE_PATHS = new Set([
+  '/api/v1/health', '/api/v1/checkout', '/api/v1/checkout/confirm',
+  '/api/v1/licence/verify', '/api/v1/play/verify', '/api/v1/errors',
+]);
+const pathLabel = (path: string) => {
+  const normalised = path.replace(/\/$/, '');
+  return LOGGABLE_PATHS.has(normalised) ? normalised : 'other';
+};
 
 const tooLarge = (max: number) =>
   bodyLimit({
@@ -31,7 +40,7 @@ app.use('/api/*', async (c, next) => {
   await next();
   c.header('x-request-id', rid);
   // One line per request: no IP, no body, no query string.
-  logLine({ rid, evt: 'request', method: c.req.method, path: c.req.path, status: c.res.status, ms: Date.now() - started });
+  logLine({ evt: 'request', method: c.req.method, path: pathLabel(c.req.path), status: c.res.status, ms: Date.now() - started });
 });
 app.use('/api/*', canonicalHost);
 app.use('/api/*', securityHeaders);
@@ -73,12 +82,8 @@ app.onError((err, c) => {
     return errorJson(c, err.status, err.code, err.message);
   }
   logLine({
-    rid: c.get('rid'),
     evt: 'api_error',
-    path: c.req.path,
-    name: scrub(err.name ?? 'Error').slice(0, 120),
-    message: scrub(err.message ?? '').slice(0, 500),
-    stack: scrub(err.stack ?? '').split('\n').slice(0, 8).join('\n').slice(0, 1500),
+    path: pathLabel(c.req.path),
   });
   return errorJson(c, 500, 'internal', 'Something went wrong. Please try again.');
 });

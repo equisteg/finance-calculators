@@ -42,22 +42,27 @@ TC-W-SEO-001 sitemap.xml lists the planners, every tool, pricing and the legal p
     Should Be Equal As Integers    ${tools}    ${cards}    The sitemap lists ${tools} tools, All tools shows ${cards}
     Should Contain    ${xml}    <loc>${PROD}/health-check/</loc>\n<changefreq>monthly</changefreq>\n<priority>1</priority>
 
-TC-W-SEO-002 robots.txt allows crawling, keeps /pro/ and /my-plan/ out and points to the sitemap
+TC-W-SEO-002 robots.txt allows crawling, blocks API crawling and points to the sitemap
     [Tags]    regression    P2
     ${txt}=    Fetch OK    /robots.txt
     Should Contain    ${txt}    User-Agent: *
     Should Contain    ${txt}    Allow: /
-    Should Contain    ${txt}    Disallow: /pro/
-    Should Contain    ${txt}    Disallow: /my-plan/
+    Should Contain    ${txt}    Disallow: /api/
     Should Contain    ${txt}    Sitemap: ${PROD}/sitemap.xml
     Should Not Match Regexp    ${txt}    (?m)^Disallow: /$
+    ${guide}=    Fetch OK    /llms.txt
+    Should Contain    ${guide}    \# Finealth
+    Should Contain    ${guide}    ${PROD}/tools/
 
-TC-W-SEO-003 A staging build (NEXT_PUBLIC_NOINDEX=1) blocks all crawling and marks pages noindex
+TC-W-SEO-003 A staging build (NEXT_PUBLIC_NOINDEX=1) lets crawlers see noindex without advertising a sitemap
     [Tags]    regression    P2
     Skip If    '${NOINDEX}' == ''    Needs a separate build with NEXT_PUBLIC_NOINDEX=1 (the staging build); the local build is the production variant. Run with FH_NOINDEX_BUILD=1 and --base-url pointing at staging
     ${txt}=    Fetch OK    /robots.txt
-    Should Match Regexp    ${txt}    (?m)^Disallow: /$
+    Should Contain    ${txt}    Allow: /
+    Should Not Match Regexp    ${txt}    (?m)^Disallow: /$
     Should Not Contain    ${txt}    Sitemap:
+    ${guide}=    Fetch OK    /llms.txt
+    Should Be Empty    ${guide}
     ${html}=    Fetch OK    /health-check/
     ${t}=    Parse Head Tags    ${html}
     List Should Contain Value    ${t}[robots]    noindex, nofollow

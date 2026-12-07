@@ -1,5 +1,11 @@
 # Finealth — progress
 
+## Review follow-ups: release checks
+
+- Confirm the legal operator name, business address, tax display and supported jurisdictions with the owner and qualified counsel. Confirm Cloudflare’s actual plan and retention settings, the advertising consent controls and Play Data safety declarations. The policy descriptions do not certify compliance.
+- Verify staging checkout and restore using provider test accounts, and Play Billing on an internal Android test build. No changes to billing logic or credentials are included in this review.
+- Confirm prelaunch pages serve a visible noindex directive and do not advertise a sitemap. Verify the public production sitemap and the optional `/llms.txt` file after the launch hostname is approved and configured.
+
 | Phase | Status | Output |
 |---|---|---|
 | 0 Intake | ✅ | `docs/product-brief.md` |

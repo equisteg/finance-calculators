@@ -1190,24 +1190,28 @@ describe('POST /api/v1/play/verify (Google Play)', () => {
 });
 
 describe('POST /api/v1/errors', () => {
-  it('scrubs PII from the logged line and returns 204', async () => {
+  it('keeps only allowlisted fields from an accepted diagnostic', async () => {
     const res = await post('/api/v1/errors', {
       platform: 'web',
-      message: 'Failed for priya@example.com with GSTIN 27AAPFU0939F1ZV and phone 9876543210',
-      stack: 'Error: x\n    at save (https://finealth.app/_next/app.js?token=secret123:1:2)',
+      message: 'A planner input could not be read',
+      stack: 'Example client stack',
       release: 'web@1.2.3',
-      route: '/invoice?client=priya@example.com#x',
+      route: '/health-check/?section=debt#result',
     });
     expect(res.status).toBe(204);
     const line = logs.find((l) => l.includes('"client_error"'))!;
-    expect(line).toBeTruthy();
-    expect(line).not.toContain('priya@example.com');
-    expect(line).not.toContain('27AAPFU0939F1ZV');
-    expect(line).not.toContain('9876543210');
-    expect(line).not.toContain('secret123');
-    expect(line).toContain('[email]');
-    expect(line).toContain('[taxid]');
-    expect(JSON.parse(line)).toMatchObject({ evt: 'client_error', platform: 'web', route: '/invoice' });
+    expect(JSON.parse(line)).toEqual({
+      t: expect.any(String), evt: 'client_error', platform: 'web', route: '/health-check',
+    });
+  });
+
+  it('uses a fixed label for an uncategorised client route', async () => {
+    const res = await post('/api/v1/errors', {
+      platform: 'android', message: 'A calculator did not open', route: '/another-screen',
+    });
+    expect(res.status).toBe(204);
+    const line = logs.find((l) => l.includes('"client_error"'))!;
+    expect(JSON.parse(line)).toEqual({ t: expect.any(String), evt: 'client_error', platform: 'android', route: 'other' });
   });
 
   it('accepts the legacy `url` field and keeps only its path', async () => {

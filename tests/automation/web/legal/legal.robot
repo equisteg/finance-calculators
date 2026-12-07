@@ -12,10 +12,10 @@ ${EMAIL}          support@equisteg.com
 
 *** Keywords ***
 Legal Page Should Name Equisteg
-    [Arguments]    ${path}    ${heading}
+    [Arguments]    ${path}    ${heading}    ${updated}=4 December 2026
     Go To Page    ${path}
     Heading Should Contain    ${heading}
-    Main Text Should Contain    Last updated 4 December 2026
+    Main Text Should Contain    Last updated ${updated}
     Main Text Should Contain    Equisteg
     Page Should Contain Element    xpath=//main//a[@href="mailto:${EMAIL}"]
     Element Should Contain    css=footer    A product by Equisteg
@@ -41,9 +41,9 @@ TC-W-LEG-001 The disclaimer is visible and readable under every planner
 TC-W-LEG-002 Privacy, Terms and Contact name Equisteg as the legal entity and give a contact email
     [Tags]    regression    P2
     Open Finealth    /privacy/
-    Legal Page Should Name Equisteg    /privacy/    Privacy policy
+    Legal Page Should Name Equisteg    /privacy/    Privacy policy    7 December 2026
     Main Text Should Contain    Equisteg ("we") makes Finealth.
-    Legal Page Should Name Equisteg    /terms/    Terms of use
+    Legal Page Should Name Equisteg    /terms/    Terms of use    7 December 2026
     Main Text Should Contain    These terms are an agreement between you and Equisteg
     Legal Page Should Name Equisteg    /contact/    Contact
     Main Text Should Contain    We reply within two working days.
@@ -140,8 +140,8 @@ TC-W-LEG-009 Privacy states the retention policy; Terms and Refund describe pay 
     Should Be Equal As Integers    ${items}    5
     Element Should Contain    css=[data-testid="retention-policy"]    When the hour is over they are deleted automatically
     Element Should Contain    css=[data-testid="retention-policy"]    No database, no payment records, no account.
-    Element Should Contain    css=[data-testid="retention-policy"]    for at most 3 days
-    Main Text Should Contain    we keep no payment details of our own
+    Element Should Contain    css=[data-testid="retention-policy"]    Cloudflare Workers Logs retention depends on the service plan.
+    Main Text Should Contain    we do not maintain a payment database
     Evidence    Privacy: retention policy
     Go To Page    /terms/
     Main Text Should Contain    Pro is sold pay per report
