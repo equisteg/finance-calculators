@@ -135,7 +135,7 @@ describe('debt payoff', () => {
       { id: 'active', name: 'Loan', balance: 10, aprPct: 0, minPayment: 5 },
       { id: 'paid', name: 'Paid card', balance: 0, aprPct: 0, minPayment: 0 },
     ], 5, 'avalanche');
-    expect(p.payoffs.map(({ month }) => month)).toEqual([2, 0]);
+    expect(Object.fromEntries(p.payoffs.map(({ id, month }) => [id, month]))).toEqual({ active: 2, paid: 0 });
   });
 
   it('treats no debt as already done', () => {
