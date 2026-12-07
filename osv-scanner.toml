@@ -4,3 +4,8 @@
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-02-03T00:00:00Z
 reason = "RSK-009, accepted by a founder on 2026-11-03. minimatch 3.1.5 / 5.1.9 come only from dev tools (eslint-plugin-import, jsx-a11y and react via eslint-config-next; archiver via exceljs for the test-case sheet). They run on developer machines and CI with repo-owned patterns, never in the shipped web app, Worker or Android app. The only fix is minimatch 11, which those packages do not support yet; Dependabot proposes updates monthly."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-07T00:00:00Z
+reason = "RSK-033, accepted by a founder on 2026-12-07. glob 7.2.3 comes only from exceljs 4.4.0 (archiver, archiver-utils, unzipper/fstream/rimraf), the dev tool that writes tests/cases/test-cases.xlsx. It runs on developer machines and CI with repo-owned paths, never in the shipped web app, Worker or Android app. The fix is glob 14, which those packages do not support, and exceljs 4.4.0 is the latest release; Dependabot proposes updates monthly."

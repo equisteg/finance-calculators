@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-07
+### Security
+- OSV-Scanner exception for GHSA-c6wh-w8c3-cv3g (glob 7.2.3, dev-only through exceljs), accepted by a founder until 7 Mar 2027 (RSK-033).
+
 ## Unreleased — 2026-12-05
 ### Changed
 - **Refined Warm look** (v12, REQ-023, founder choice 5 Dec 2026 from three design directions). The warm ivory and Fraunces headings stay; espresso replaces the orange buttons (wheat in dark mode), sage marks health, clay is only a small accent. Glows, the button light sweep, the running border light on the featured plan and the coloured icon tiles are gone; icons sit on one neutral tile. The score ring, score bar, donut and line charts use muted colours from theme variables, and the loss red is a softer clay. Chart lines are solid, dashed and dotted and donut parts have a small gap, so they are told apart without colour; big calculator results use the text colour instead of the accent. Printing from dark mode now gives dark ink and the light chart colours on white paper, and buttons print as outlines. New logo, favicon and Apple icon: an espresso tile with a wheat spark.
