@@ -120,6 +120,24 @@ describe('debt payoff', () => {
     expect(growing.reason).toMatch(/interest/);
   });
 
+  it('continues when the total initially grows but payments reduce one debt', () => {
+    const p = planDebtPayoff([
+      { id: 'large', name: 'Loan', balance: 1000, aprPct: 12, minPayment: 0 },
+      { id: 'small', name: 'Card', balance: 100, aprPct: 60, minPayment: 14 },
+    ], 14, 'avalanche');
+    expect(p.schedule[0]).toEqual({ month: 1, interest: 15, paid: 14, balance: 1101 });
+    expect(p.feasible).toBe(true);
+    expect(p.schedule.at(-1)?.balance).toBe(0);
+  });
+
+  it('marks an existing zero balance paid off at month zero', () => {
+    const p = planDebtPayoff([
+      { id: 'active', name: 'Loan', balance: 10, aprPct: 0, minPayment: 5 },
+      { id: 'paid', name: 'Paid card', balance: 0, aprPct: 0, minPayment: 0 },
+    ], 5, 'avalanche');
+    expect(p.payoffs.map(({ month }) => month)).toEqual([2, 0]);
+  });
+
   it('treats no debt as already done', () => {
     const p = planDebtPayoff([], 100, 'snowball');
     expect(p.feasible).toBe(true);

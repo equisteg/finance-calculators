@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Privacy policy', description: 'Finea
 
 export default function Page() {
   return (
-    <LegalPage title="Privacy policy">
+    <LegalPage title="Privacy policy" updated="7 December 2026">
       <p>Equisteg (&quot;we&quot;) makes Finealth. This policy explains what happens to your information when you use it, on this website and in the Finealth Android app.</p>
       <h2>Your financial numbers stay on your device</h2>
       <p>

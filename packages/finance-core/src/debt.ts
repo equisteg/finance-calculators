@@ -76,6 +76,8 @@ export function planDebtPayoff(debts: Debt[], monthlyBudget: number, strategy: D
     interest: 0,
     month: null as number | null,
   }));
+  // Already-cleared balances are paid off at month zero, even alongside active loans.
+  for (const x of state) if (x.bal === 0) x.month = 0;
   const minTotal = state.reduce((s, x) => s + (x.bal > 0 ? x.min : 0), 0);
   const budget = strategy === 'minimum' ? minTotal : toMinor(monthlyBudget);
 
@@ -100,6 +102,7 @@ export function planDebtPayoff(debts: Debt[], monthlyBudget: number, strategy: D
 
   while (state.some((x) => x.bal > 0) && month < MAX_MONTHS) {
     month++;
+    const openingBalances = month === 1 ? state.map((x) => x.bal) : [];
     let interestThisMonth = 0;
     let paidThisMonth = 0;
     for (const x of state) {
@@ -136,8 +139,9 @@ export function planDebtPayoff(debts: Debt[], monthlyBudget: number, strategy: D
       paid: fromMinor(paidThisMonth),
       balance: fromMinor(state.reduce((s, x) => s + x.bal, 0)),
     });
-    // A debt whose minimum does not cover its interest, with nothing extra to spare, never shrinks.
-    if (month === 1 && paidThisMonth <= interestThisMonth) {
+    // If not one balance shrinks, fixed payments cannot improve later. A shrinking debt can
+    // lower future interest and release payments for other debts, even if the total grew this month.
+    if (month === 1 && state.every((x, index) => x.bal >= openingBalances[index]!)) {
       return empty('Your payments do not cover the interest, so the debt would keep growing.');
     }
   }

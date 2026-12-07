@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Terms of use', description: 'The ter
 // Template wording written for a lawyer to review before launch (RSK-006). It is not legal advice.
 export default function Page() {
   return (
-    <LegalPage title="Terms of use">
+    <LegalPage title="Terms of use" updated="7 December 2026">
       <p>
         These terms are an agreement between you and Equisteg for the use of Finealth on the web and on Android, including
         Finealth Pro. By using Finealth, or by buying Pro, you accept them. If you do not accept them, please do not use Finealth.
@@ -54,7 +54,7 @@ export default function Page() {
       <ul>
         <li>Pro is sold pay per report: each payment is a one-time report unlock that opens every Pro feature for one hour from the moment it is first opened, and then ends by itself. There is no subscription or renewal. A website unlock can be opened in up to 2 browsers during its hour; a Google Play unlock works on the phone it was bought on. An unlock must be opened within 72 hours of paying; an unused payment is refunded (see the Refund &amp; cancellation policy).</li>
         <li>Pro Yearly, Pro Lifetime and Pro Monthly are no longer sold. Purchases of them made before 4 December 2026 keep working on their original terms until they end.</li>
-        <li>Prices are shown before you pay. The checkout displays the applicable price and taxes before payment. Before paying on the web you confirm that you have read these terms.</li>
+        <li>Prices are shown before you pay. Review the total shown in checkout before you pay. Before paying on the web you confirm that you have read these terms.</li>
         <li>Pro is tied to the payment ID on your receipt, not to an account. Razorpay or Google Play keeps the transaction record; see the Privacy policy for how Finealth verifies purchases.</li>
         <li>If a payment is refunded or charged back, Pro stops (a report unlock ends within its hour anyway; an older plan within 7 days).</li>
         <li>Refunds and cancellation follow the Refund &amp; cancellation policy. Google Play purchases also follow Google Play&apos;s refund rules.</li>

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Refunds & cancellation', description
 
 export default function Page() {
   return (
-    <LegalPage title="Refunds & cancellation">
+    <LegalPage title="Refunds & cancellation" updated="7 December 2026">
       <p>Equisteg (&quot;we&quot;) makes Finealth and sells Finealth Pro. This page explains how refunds work.</p>
       <h2>Pay per report, nothing to cancel</h2>
       <p>
